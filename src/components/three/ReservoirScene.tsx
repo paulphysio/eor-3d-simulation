@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from 'react'
-import { Canvas, useFrame, ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber'
 import { CameraControls, Environment, Html, Lightformer, ContactShadows, PerformanceMonitor } from '@react-three/drei'
 import SceneFrame, { Quality } from './SceneFrame'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -379,16 +379,22 @@ function FlowParticles({ from, to, intensity, reach }: { from: [number, number];
 function Rig({ view, autoRotate, inj }: { view?: { name: CameraView; nonce: number }; autoRotate: boolean; inj: [number, number] }) {
   const ref = useRef<CameraControls>(null)
   const interacting = useRef(false)
+  // Pull the camera back on narrow (portrait) viewports so the whole block fits.
+  const { size } = useThree()
+  const aspect = size.width / Math.max(1, size.height)
+  const k = Math.round((aspect < 1.25 ? Math.min(2.1, 1.25 / aspect) : 1) * 20) / 20
   useEffect(() => {
     const c = ref.current
     if (!c) return
+    const look = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) =>
+      c.setLookAt(tx + (px - tx) * k, ty + (py - ty) * k, tz + (pz - tz) * k, tx, ty, tz, true)
     const name = view?.name ?? 'overview'
-    if (name === 'overview') c.setLookAt(13, 8.5, 15, 0, -3.2, 0, true)
-    if (name === 'section') c.setLookAt(0.5, -2.8, 17.5, 0, -3.6, 0, true)
-    if (name === 'top') c.setLookAt(0, 21, 0.01, 0, -4, 0, true)
-    if (name === 'well') c.setLookAt(inj[0] + 3.2, -1.2, inj[1] + 4.2, inj[0], -4.6, inj[1], true)
+    if (name === 'overview') look(13, 8.5, 15, 0, -3.2, 0)
+    if (name === 'section') look(0.5, -2.8, 17.5, 0, -3.6, 0)
+    if (name === 'top') look(0, 21, 0.01, 0, -4, 0)
+    if (name === 'well') look(inj[0] + 3.2, -1.2, inj[1] + 4.2, inj[0], -4.6, inj[1])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view?.name, view?.nonce])
+  }, [view?.name, view?.nonce, k])
   useFrame((_, dt) => {
     if (autoRotate && ref.current && !interacting.current) ref.current.azimuthAngle += dt * 0.08
   })
@@ -397,7 +403,7 @@ function Rig({ view, autoRotate, inj }: { view?: { name: CameraView; nonce: numb
       ref={ref}
       makeDefault
       minDistance={5}
-      maxDistance={38}
+      maxDistance={70}
       maxPolarAngle={Math.PI * 0.62}
       smoothTime={0.6}
       onStart={() => (interacting.current = true)}

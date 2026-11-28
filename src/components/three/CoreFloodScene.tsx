@@ -1,6 +1,6 @@
 'use client'
 import { memo, useEffect, useMemo, useRef, useLayoutEffect } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, Environment, Html, Lightformer, ContactShadows, PerformanceMonitor } from '@react-three/drei'
 import SceneFrame from './SceneFrame'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -230,6 +230,13 @@ export default memo(function CoreFloodScene(props: { run: FloodRun; t: number; l
 
 function RigScene({ run, t, labels = true, hi, degrade }: { run: FloodRun; t: number; labels?: boolean; hi: boolean; degrade: () => void }) {
   const ref = useRef<CameraControls>(null)
+  // The rig is ~14 units wide: pull back on narrower viewports so it fits.
+  const { size } = useThree()
+  const aspect = size.width / Math.max(1, size.height)
+  const k = Math.round((aspect < 1.6 ? Math.min(2.4, 1.6 / aspect) : 1) * 20) / 20
+  useEffect(() => {
+    ref.current?.setLookAt(0, 3.2 * k, 11 * k, 0, 0, 0, false)
+  }, [k])
   return (
     <>
       {hi && <PerformanceMonitor onDecline={degrade} />}
@@ -243,7 +250,7 @@ function RigScene({ run, t, labels = true, hi, degrade }: { run: FloodRun; t: nu
       </Environment>
       <Rig run={run} t={t} labels={labels} />
       {hi && <ContactShadows position={[0, -1.89, 0]} opacity={0.55} scale={16} blur={2.4} far={4} resolution={256} />}
-      <CameraControls ref={ref} makeDefault minDistance={5} maxDistance={20} maxPolarAngle={Math.PI * 0.55} />
+      <CameraControls ref={ref} makeDefault minDistance={5} maxDistance={40} maxPolarAngle={Math.PI * 0.55} />
       {hi && (
         <EffectComposer multisampling={2}>
           <Bloom intensity={0.7} luminanceThreshold={0.65} mipmapBlur />

@@ -1,9 +1,9 @@
 'use client'
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
-import { Github, FileText } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Github, FileText, Menu, X } from 'lucide-react'
 import ErrorBoundary from './ErrorBoundary'
 import { ROUTES, SITE, pathFor } from '../lib/site'
 
@@ -31,6 +31,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   }, [pathname, router])
 
   const active = (p: string) => (p === '/' ? pathname === '/' : pathname.startsWith(p))
+  const current = ROUTES.find(r => active(r.path))
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => { setMenuOpen(false) }, [pathname])
 
   return (
     <ErrorBoundary>
@@ -45,7 +48,16 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                 <div className="text-[10.5px] text-[var(--ink-3)] leading-tight">Thermal–chemical heavy-oil recovery</div>
               </div>
             </Link>
-            <nav className="flex-1 flex justify-center overflow-x-auto" aria-label="Main">
+            {/* phones: current page + menu button */}
+            <div className="flex-1 md:hidden min-w-0 text-right">
+              <span className="text-[13px] font-medium text-white truncate">{current?.label}</span>
+            </div>
+            <button onClick={() => setMenuOpen(o => !o)} aria-expanded={menuOpen} aria-controls="mobile-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              className="focus-ring md:hidden w-10 h-10 grid place-items-center rounded-xl border border-[var(--line)] bg-white/[0.03] text-white flex-none">
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+
+            <nav className="hidden md:flex flex-1 justify-center" aria-label="Main">
               <div className="relative flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-[var(--line)]">
                 {ROUTES.map(r => (
                   <Link key={r.path} href={r.path} aria-current={active(r.path) ? 'page' : undefined}
@@ -61,6 +73,24 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               <a href={SITE.publication} target="_blank" rel="noopener noreferrer" aria-label="Publication on ResearchGate" className="focus-ring w-9 h-9 grid place-items-center rounded-lg text-[var(--ink-3)] hover:text-white hover:bg-white/5"><FileText size={16} /></a>
             </div>
           </div>
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.nav id="mobile-menu" aria-label="Main" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}
+                className="md:hidden absolute inset-x-0 top-16 border-b border-[var(--line)] bg-[#04070d]/95 backdrop-blur-xl px-3 pb-4 pt-2">
+                {ROUTES.map(r => (
+                  <Link key={r.path} href={r.path} aria-current={active(r.path) ? 'page' : undefined}
+                    className={`focus-ring flex items-center justify-between px-4 py-3.5 rounded-xl text-[15px] font-medium ${active(r.path) ? 'bg-white/[0.07] text-white' : 'text-[var(--ink-2)]'}`}>
+                    {r.label}
+                    {active(r.path) && <span className="w-1.5 h-1.5 rounded-full bg-[var(--oil)]" />}
+                  </Link>
+                ))}
+                <div className="flex gap-2 px-2 pt-3">
+                  <a href={SITE.repo} target="_blank" rel="noopener noreferrer" className="focus-ring flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--line)] text-[13px] text-[var(--ink-2)]"><Github size={15} /> GitHub</a>
+                  <a href={SITE.publication} target="_blank" rel="noopener noreferrer" className="focus-ring flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--line)] text-[13px] text-[var(--ink-2)]"><FileText size={15} /> Thesis</a>
+                </div>
+              </motion.nav>
+            )}
+          </AnimatePresence>
         </header>
 
         <main id="main">{children}</main>

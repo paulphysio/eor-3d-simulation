@@ -34,38 +34,40 @@ export default function Overview() {
   return (
     <div>
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative h-[calc(100vh-64px)] min-h-[640px] overflow-hidden">
-        <div className="absolute inset-0">
+      <section className="relative overflow-hidden md:h-[calc(100vh-64px)] md:min-h-[640px]">
+        {/* 3D: a banner on phones, full-bleed background from tablets up */}
+        <div className="relative h-[300px] md:absolute md:inset-0 md:h-auto">
           <Suspense fallback={<CanvasFallback />}>
             <ReservoirScene inputs={DEFAULT_PARAMS} outputs={heroOut} time={t} labels={false} autoRotate showcase cutaway={0.62} property="temp" />
           </Suspense>
+          <div className="absolute inset-x-0 bottom-0 h-24 pointer-events-none bg-gradient-to-t from-[#04070d] to-transparent md:hidden" />
         </div>
-        <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#04070d]/95 via-[#04070d]/45 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-48 pointer-events-none bg-gradient-to-t from-[#04070d] to-transparent" />
+        <div className="hidden md:block absolute inset-0 pointer-events-none bg-gradient-to-r from-[#04070d]/95 via-[#04070d]/45 to-transparent" />
+        <div className="hidden md:block absolute inset-x-0 bottom-0 h-48 pointer-events-none bg-gradient-to-t from-[#04070d] to-transparent" />
 
-        <div className="relative z-10 h-full max-w-[1400px] mx-auto px-4 md:px-8 flex flex-col justify-center pointer-events-none">
+        <div className="relative z-10 md:h-full max-w-[1400px] mx-auto px-4 md:px-8 pb-10 md:pb-0 -mt-6 md:mt-0 flex flex-col justify-center pointer-events-none">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }} className="max-w-2xl pointer-events-auto">
-            <div className="flex flex-wrap gap-2 mb-6">
+            <div className="flex flex-wrap gap-2 mb-4 md:mb-6">
               <Pill><Sparkles size={12} /> Thermal–chemical hybrid EOR</Pill>
               <Pill color="var(--chem)">Laboratory + Eclipse + ML proxy</Pill>
             </div>
-            <h1 className="font-display text-[44px] md:text-[68px] leading-[0.98] font-semibold text-white">
+            <h1 className="font-display text-[36px] sm:text-[44px] md:text-[68px] leading-[1.02] md:leading-[0.98] font-semibold text-white">
               Recovering Niger&nbsp;Delta heavy oil with <span className="text-gradient">hot chemistry</span>, not just heat.
             </h1>
-            <p className="mt-6 text-[16px] md:text-[18px] leading-relaxed text-[var(--ink-2)] max-w-xl">
+            <p className="mt-4 md:mt-6 text-[15px] md:text-[18px] leading-relaxed text-[var(--ink-2)] max-w-xl">
               A locally sourced xanthan-gum flood at <b className="text-white">80 °C</b> recovered <b className="text-white">97.9 %</b> of the oil in place — matching a 120 °C steam flood while needing about <b className="text-white">{heatRatio.toFixed(0)}× less heat</b> per kilogram injected. Explore the experiment, the physics and a field-scale 3D simulator built on it.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button onClick={() => go('simulator')} className="focus-ring group inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--oil)] text-[#1a1004] font-semibold text-[14px] shadow-[0_10px_40px_-10px_rgba(245,165,36,0.7)] hover:brightness-110 transition">
+            <div className="mt-6 md:mt-8 flex flex-col sm:flex-row gap-3">
+              <button onClick={() => go('simulator')} className="focus-ring group inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-[var(--oil)] text-[#1a1004] font-semibold text-[14px] shadow-[0_10px_40px_-10px_rgba(245,165,36,0.7)] hover:brightness-110 transition">
                 Launch 3D simulator <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
               </button>
-              <button onClick={() => go('laboratory')} className="focus-ring inline-flex items-center gap-2 px-5 py-3 rounded-xl glass text-white font-medium text-[14px] hover:border-[var(--line-strong)] transition">
+              <button onClick={() => go('laboratory')} className="focus-ring inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl glass text-white font-medium text-[14px] hover:border-[var(--line-strong)] transition">
                 <FlaskConical size={16} /> See the lab evidence
               </button>
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.8 }} className="absolute bottom-8 left-4 right-4 md:left-8 md:right-8 max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-5 gap-3 pointer-events-auto">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.8 }} className="mt-8 md:mt-0 md:absolute md:bottom-8 md:left-8 md:right-8 max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-5 gap-2.5 md:gap-3 pointer-events-auto [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
             {[
               { v: 97.89, d: 2, s: '%', l: 'Recovery · xanthan @ 80 °C', c: CHART.xg },
               { v: CRUDE.api, d: 2, s: '°API', l: 'Niger Delta crude sample', c: CHART.oil },
@@ -74,7 +76,7 @@ export default function Overview() {
               { v: 150, d: 0, s: '', l: 'Eclipse runs behind the proxy', c: CHART.dpfa },
             ].map((k, i) => (
               <div key={i} className="glass rounded-2xl px-4 py-3">
-                <div className="font-display text-[26px] md:text-[30px] font-semibold text-white leading-none">
+                <div className="font-display text-[24px] md:text-[30px] font-semibold text-white leading-none">
                   <AnimatedNumber value={k.v} decimals={k.d} suffix={k.s} />
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[var(--ink-3)]"><span className="w-1.5 h-1.5 rounded-full" style={{ background: k.c }} />{k.l}</div>

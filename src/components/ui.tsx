@@ -15,6 +15,19 @@ export function AnimatedNumber({ value, decimals = 0, className = '', prefix = '
   return <span ref={ref} className={`num ${className}`}>{prefix}{(0).toFixed(decimals)}{suffix}</span>
 }
 
+/** True on phone-width screens; false during server render and first paint. */
+export function useIsNarrow(maxWidth = 639) {
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${maxWidth}px)`)
+    const update = () => setNarrow(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [maxWidth])
+  return narrow
+}
+
 export function InfoTip({ children, side = 'top', width = 260 }: { children: ReactNode; side?: 'top' | 'bottom' | 'right'; width?: number }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -70,7 +83,7 @@ export const Slider = memo(function Slider({ label, tag, value, min, max, step, 
 export function Segmented<T extends string | number>({ options, value, onChange, size = 'md', ariaLabel }: { options: { value: T; label: ReactNode; title?: string }[]; value: T; onChange: (v: T) => void; size?: 'sm' | 'md'; ariaLabel?: string }) {
   const id = useId()
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="relative inline-flex p-1 rounded-xl bg-white/[0.03] border border-[var(--line)]">
+    <div role="radiogroup" aria-label={ariaLabel} className="relative inline-flex max-w-full overflow-x-auto no-scrollbar p-1 rounded-xl bg-white/[0.03] border border-[var(--line)]">
       {options.map(o => {
         const active = o.value === value
         return (

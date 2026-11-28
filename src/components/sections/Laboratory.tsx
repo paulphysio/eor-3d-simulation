@@ -6,7 +6,7 @@ import { Play, Pause, RotateCcw, Thermometer, Waves, Gauge, Droplet, Flame, Tag 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell as RCell, ReferenceLine } from 'recharts'
 import { FLOODS, FLUIDS, CORES, CRUDE, STEAM_PROPS, FloodRun, CHART } from '../../lib/labData'
 import { floodDerived, oilViscosityCp, mobilityRatio, HEAT_NOTE, displacingViscosity, instability, recoveredAt } from '../../lib/physics'
-import { SectionHeader, Reveal, Toggle, CanvasFallback, Note, InfoTip } from '../ui'
+import { SectionHeader, Reveal, Toggle, CanvasFallback, Note, InfoTip, useIsNarrow } from '../ui'
 
 const CoreFloodScene = dynamic(() => import('../three/CoreFloodScene'), { ssr: false, loading: () => <CanvasFallback label="Assembling core-flood rig" /> })
 
@@ -16,6 +16,7 @@ const GROUPS: { title: string; keys: FloodRun['key'][] }[] = [
 ]
 
 export default function Laboratory() {
+  const narrow = useIsNarrow()
   const [key, setKey] = useState<FloodRun['key']>('XG-80')
   const run = FLOODS.find(f => f.key === key)!
   const [t, setT] = useState(0)
@@ -71,7 +72,7 @@ export default function Laboratory() {
         </div>
 
         {/* 3D rig */}
-        <div className="panel relative overflow-hidden h-[560px]">
+        <div className="panel relative overflow-hidden h-[400px] sm:h-[480px] lg:h-[560px]">
           <Suspense fallback={<CanvasFallback />}>
             <CoreFloodScene run={run} t={t} labels={labels} />
           </Suspense>
@@ -150,7 +151,7 @@ export default function Laboratory() {
                 <BarChart data={[...FLOODS].sort((a, b) => b.recoveryPct - a.recoveryPct)} layout="vertical" margin={{ top: 0, right: 56, bottom: 0, left: 8 }} barCategoryGap={6}>
                   <CartesianGrid stroke="rgba(148,170,210,0.08)" horizontal={false} />
                   <XAxis type="number" domain={[0, 100]} tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" unit="%" />
-                  <YAxis type="category" dataKey="label" width={170} tick={{ fill: '#a9b4c8', fontSize: 11.5 }} stroke="rgba(148,170,210,0.2)" />
+                  <YAxis type="category" dataKey={narrow ? 'short' : 'label'} width={narrow ? 66 : 170} tick={{ fill: '#a9b4c8', fontSize: narrow ? 10.5 : 11.5 }} stroke="rgba(148,170,210,0.2)" />
                   <Tooltip cursor={{ fill: 'rgba(255,255,255,0.03)' }} content={({ active, payload }) => active && payload?.[0] ? <FloodTip f={payload[0].payload as FloodRun} /> : null} />
                   <Bar dataKey="recoveryPct" radius={[0, 4, 4, 0]} onClick={(p: any) => setKey(p.key)} className="cursor-pointer">
                     {[...FLOODS].sort((a, b) => b.recoveryPct - a.recoveryPct).map(f => <RCell key={f.key} fill={f.color} stroke="#0a1120" strokeWidth={2} opacity={f.key === key ? 1 : 0.75} />)}
@@ -173,7 +174,7 @@ export default function Laboratory() {
                 <BarChart data={FLOODS.map(f => ({ ...f, heat: +floodDerived(f).heatKjKg.toFixed(0) })).sort((a, b) => a.heat - b.heat)} layout="vertical" margin={{ top: 0, right: 64, bottom: 0, left: 8 }} barCategoryGap={6}>
                   <CartesianGrid stroke="rgba(148,170,210,0.08)" horizontal={false} />
                   <XAxis type="number" tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" />
-                  <YAxis type="category" dataKey="label" width={170} tick={{ fill: '#a9b4c8', fontSize: 11.5 }} stroke="rgba(148,170,210,0.2)" />
+                  <YAxis type="category" dataKey={narrow ? 'short' : 'label'} width={narrow ? 66 : 170} tick={{ fill: '#a9b4c8', fontSize: narrow ? 10.5 : 11.5 }} stroke="rgba(148,170,210,0.2)" />
                   <ReferenceLine x={floodDerived(FLOODS.find(f => f.key === "XG-80")!).heatKjKg} stroke={CHART.xg} strokeDasharray="3 3" />
                   <Tooltip cursor={{ fill: 'rgba(255,255,255,0.03)' }} content={({ active, payload }) => active && payload?.[0] ? <FloodTip f={payload[0].payload as FloodRun} /> : null} />
                   <Bar dataKey="heat" radius={[0, 4, 4, 0]}>

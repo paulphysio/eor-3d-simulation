@@ -92,7 +92,7 @@ function MobilityCard() {
     <div className="panel p-6 h-full flex flex-col">
       <CardHead n="02" title="Mobility ratio controls sweep" sub="M = (k/μ)displacing ÷ (k/μ)oil — below 1 is favourable" color={CHART.xg} />
       <div className="flex flex-col gap-4">
-        <Segmented ariaLabel="Displacing fluid" value={fluid} onChange={setFluid} options={[{ value: 'brine', label: 'Hot brine' }, { value: 'DPFA', label: 'Palm-ash alkali' }, { value: 'XG', label: 'Xanthan polymer' }]} />
+        <Segmented ariaLabel="Displacing fluid" value={fluid} onChange={setFluid} options={[{ value: 'brine', label: <><span className="sm:hidden">Brine</span><span className="hidden sm:inline">Hot brine</span></> }, { value: 'DPFA', label: <><span className="sm:hidden">Alkali</span><span className="hidden sm:inline">Palm-ash alkali</span></> }, { value: 'XG', label: <><span className="sm:hidden">Xanthan</span><span className="hidden sm:inline">Xanthan polymer</span></> }]} />
         <Slider label="Temperature" value={T} min={29} max={120} step={1} unit="°C" color="#2dd4a8" onChange={setT} />
       </div>
       <Fingering instability={ins} color={fluid === 'XG' ? CHART.xg : fluid === 'DPFA' ? CHART.dpfa : CHART.water} />

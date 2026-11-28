@@ -13,7 +13,7 @@ import {
 } from '../../lib/proxyModel'
 import { productionProfile, RAMPS, FieldProperty, PROJECT_YEARS, Cell } from '../../lib/fieldModel'
 import { CHART } from '../../lib/labData'
-import { Slider, Segmented, Toggle, InfoTip, CanvasFallback, Note } from '../ui'
+import { Slider, Segmented, Toggle, InfoTip, CanvasFallback, Note, useIsNarrow } from '../ui'
 import type { CameraView } from '../three/ReservoirScene'
 
 const ReservoirScene = dynamic(() => import('../three/ReservoirScene'), { ssr: false, loading: () => <CanvasFallback label="Building reservoir model" /> })
@@ -109,6 +109,41 @@ export default function Simulator() {
 
   const year = time * PROJECT_YEARS
 
+  // Phones: start with 3D labels off; they crowd a small screen.
+  useEffect(() => { if (window.matchMedia('(max-width: 767px)').matches) setLabels(false) }, [])
+
+  // View controls, rendered over the 3D on larger screens and under it on phones.
+  const propertyCtl = (
+    <Segmented size="sm" ariaLabel="Displayed property" value={property} onChange={setProperty} options={[
+      { value: 'so', label: <span className="inline-flex items-center gap-1"><Droplet size={12} />Oil sat.</span> },
+      { value: 'temp', label: <span className="inline-flex items-center gap-1"><Thermometer size={12} />Temp.</span> },
+      { value: 'visc', label: <span className="inline-flex items-center gap-1"><Gauge size={12} />Viscosity</span> },
+    ]} />
+  )
+  const cameraBar = (
+    <div className="flex gap-1 glass rounded-xl p-1">
+      {([['overview', <Mountain size={14} key="o" />, 'Overview (1)'], ['section', <ScanLine size={14} key="s" />, 'Cross-section (2)'], ['top', <MapIcon size={14} key="t" />, 'Map view (3)'], ['well', <Crosshair size={14} key="w" />, 'Injector close-up (4)']] as const).map(([n, icon, t]) => (
+        <button key={n} title={t} aria-label={t} onClick={() => goView(n)} className={`focus-ring w-8 h-8 grid place-items-center rounded-lg transition ${view.name === n ? 'bg-[var(--oil)] text-[#1a1004]' : 'text-[var(--ink-2)] hover:text-white hover:bg-white/5'}`}>{icon}</button>
+      ))}
+      <span className="w-px bg-[var(--line)] mx-0.5" />
+      <button title="Auto-rotate" aria-label="Auto-rotate" onClick={() => setRotate(r => !r)} className={`focus-ring w-8 h-8 grid place-items-center rounded-lg transition ${rotate ? 'bg-white/10 text-white' : 'text-[var(--ink-2)] hover:text-white hover:bg-white/5'}`}><Orbit size={14} /></button>
+      <button title="Save PNG" aria-label="Save screenshot" onClick={screenshot} className="focus-ring w-8 h-8 grid place-items-center rounded-lg text-[var(--ink-2)] hover:text-white hover:bg-white/5"><Camera size={14} /></button>
+    </div>
+  )
+  const toggles = (
+    <>
+      <Toggle on={xray} onChange={setXray} label="X-ray" icon={<Eye size={12} />} />
+      <Toggle on={explode} onChange={setExplode} label="Lift overburden" icon={<Layers3 size={12} />} />
+      <Toggle on={labels} onChange={setLabels} label="Labels" icon={<Tag size={12} />} />
+    </>
+  )
+  const cutawayCtl = <Slider label="Cutaway" value={cut} min={0} max={1} step={0.01} color="#a9b4c8" onChange={setCut} format={v => `${Math.round(v * 100)}%`} />
+  const layerCtl = (
+    <Segmented size="sm" ariaLabel="Layer filter" value={layer} onChange={setLayer} options={[
+      { value: 'all', label: 'All layers' }, { value: 0, label: 'L1' }, { value: 1, label: 'L2' }, { value: 2, label: 'L3' },
+    ]} />
+  )
+
   return (
     <div className="max-w-[1680px] mx-auto px-3 md:px-6 py-6">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
@@ -128,53 +163,37 @@ export default function Simulator() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)_320px] lg:grid-cols-[300px_minmax(0,1fr)]">
-        {/* ── Controls ── */}
-        <Controls inputs={inputs} change={change} setInputs={(i) => { setInputs(i); setPresetId('') }} />
+        {/* ── Controls ── (on phones: after the 3D view) */}
+        <div className="order-2 lg:order-none min-w-0">
+          <Controls inputs={inputs} change={change} setInputs={(i) => { setInputs(i); setPresetId('') }} />
+        </div>
 
         {/* ── Viewport ── */}
-        <div className="flex flex-col gap-4 min-w-0">
-          <div ref={viewport} className="panel relative overflow-hidden h-[62vh] min-h-[480px]">
+        <div className="order-1 lg:order-none flex flex-col gap-4 min-w-0">
+          <div ref={viewport} className="panel relative overflow-hidden h-[52vh] min-h-[320px] md:h-[62vh] md:min-h-[480px]">
             <Suspense fallback={<CanvasFallback />}>
               <ReservoirScene inputs={inputs} outputs={outputs} time={time} property={property} layer={layer} xray={xray} explode={explode} labels={labels} cutaway={cut} view={view} autoRotate={rotate} onHoverCell={setHoverCell} />
             </Suspense>
 
-            {/* top-left: property & legend */}
-            <div className="absolute z-20 top-3 left-3 flex flex-col gap-2 max-w-[calc(100%-24px)]">
-              <Segmented size="sm" ariaLabel="Displayed property" value={property} onChange={setProperty} options={[
-                { value: 'so', label: <span className="inline-flex items-center gap-1"><Droplet size={12} />Oil sat.</span> },
-                { value: 'temp', label: <span className="inline-flex items-center gap-1"><Thermometer size={12} />Temp.</span> },
-                { value: 'visc', label: <span className="inline-flex items-center gap-1"><Gauge size={12} />Viscosity</span> },
-              ]} />
+            {/* top-left: property & legend (tablet/desktop) */}
+            <div className="absolute z-20 top-3 left-3 hidden md:flex flex-col gap-2 max-w-[calc(100%-24px)]">
+              {propertyCtl}
               <Legend property={property} />
             </div>
 
-            {/* top-right: camera + toggles */}
-            <div className="absolute z-20 top-3 right-3 flex flex-col items-end gap-2">
-              <div className="flex gap-1 glass rounded-xl p-1">
-                {([['overview', <Mountain size={14} key="o" />, 'Overview (1)'], ['section', <ScanLine size={14} key="s" />, 'Cross-section (2)'], ['top', <MapIcon size={14} key="t" />, 'Map view (3)'], ['well', <Crosshair size={14} key="w" />, 'Injector close-up (4)']] as const).map(([n, icon, t]) => (
-                  <button key={n} title={t} aria-label={t} onClick={() => goView(n)} className={`focus-ring w-8 h-8 grid place-items-center rounded-lg transition ${view.name === n ? 'bg-[var(--oil)] text-[#1a1004]' : 'text-[var(--ink-2)] hover:text-white hover:bg-white/5'}`}>{icon}</button>
-                ))}
-                <span className="w-px bg-[var(--line)] mx-0.5" />
-                <button title="Auto-rotate" aria-label="Auto-rotate" onClick={() => setRotate(r => !r)} className={`focus-ring w-8 h-8 grid place-items-center rounded-lg transition ${rotate ? 'bg-white/10 text-white' : 'text-[var(--ink-2)] hover:text-white hover:bg-white/5'}`}><Orbit size={14} /></button>
-                <button title="Save PNG" aria-label="Save screenshot" onClick={screenshot} className="focus-ring w-8 h-8 grid place-items-center rounded-lg text-[var(--ink-2)] hover:text-white hover:bg-white/5"><Camera size={14} /></button>
-              </div>
-              <div className="flex flex-wrap justify-end gap-1.5">
-                <Toggle on={xray} onChange={setXray} label="X-ray" icon={<Eye size={12} />} />
-                <Toggle on={explode} onChange={setExplode} label="Lift overburden" icon={<Layers3 size={12} />} />
-                <Toggle on={labels} onChange={setLabels} label="Labels" icon={<Tag size={12} />} />
-              </div>
-              <div className="glass rounded-xl px-3 py-2 w-[200px]">
-                <Slider label="Cutaway" value={cut} min={0} max={1} step={0.01} color="#a9b4c8" onChange={setCut} format={v => `${Math.round(v * 100)}%`} />
-              </div>
-              <div className="glass rounded-xl p-1">
-                <Segmented size="sm" ariaLabel="Layer filter" value={layer} onChange={setLayer} options={[
-                  { value: 'all', label: 'All layers' }, { value: 0, label: 'L1' }, { value: 1, label: 'L2' }, { value: 2, label: 'L3' },
-                ]} />
-              </div>
+            {/* top-right: camera + toggles (tablet/desktop) */}
+            <div className="absolute z-20 top-3 right-3 hidden md:flex flex-col items-end gap-2">
+              {cameraBar}
+              <div className="flex flex-wrap justify-end gap-1.5">{toggles}</div>
+              <div className="glass rounded-xl px-3 py-2 w-[200px]">{cutawayCtl}</div>
+              <div className="glass rounded-xl p-1">{layerCtl}</div>
             </div>
 
+            {/* phones: only the camera buttons float, top-right */}
+            <div className="absolute z-20 top-2 right-2 md:hidden">{cameraBar}</div>
+
             {/* bottom: timeline */}
-            <div className="absolute z-20 bottom-3 left-3 right-3 glass rounded-2xl px-3 py-2.5 flex items-center gap-3">
+            <div className="absolute z-20 bottom-2 left-2 right-2 md:bottom-3 md:left-3 md:right-3 glass rounded-2xl px-3 py-2.5 flex items-center gap-3">
               <button onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="focus-ring w-10 h-10 flex-none rounded-xl bg-[var(--oil)] text-[#1a1004] grid place-items-center hover:brightness-110 transition">
                 {playing ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
               </button>
@@ -198,12 +217,29 @@ export default function Simulator() {
               )}
             </AnimatePresence>
           </div>
-          <Analysis inputs={inputs} outputs={outputs} time={time} onPick={(k, v) => change(k, v)} />
+
+          {/* phones: view controls in a tidy panel under the 3D, not on top of it */}
+          <div className="md:hidden panel p-3 flex flex-col gap-3">
+            {propertyCtl}
+            <Legend property={property} />
+            <div className="flex flex-wrap gap-1.5">{toggles}</div>
+            {cutawayCtl}
+            {layerCtl}
+          </div>
+
+          <div className="hidden lg:block">
+            <Analysis inputs={inputs} outputs={outputs} time={time} onPick={(k, v) => change(k, v)} />
+          </div>
         </div>
 
         {/* ── KPIs ── */}
-        <div className="lg:col-span-2 xl:col-span-1">
+        <div className="order-3 lg:order-none lg:col-span-2 xl:col-span-1">
           <Kpis outputs={outputs} inputs={inputs} onExport={exportCsv} />
+        </div>
+
+        {/* phones/tablets: charts last */}
+        <div className="order-4 lg:hidden min-w-0">
+          <Analysis inputs={inputs} outputs={outputs} time={time} onPick={(k, v) => change(k, v)} />
         </div>
       </div>
     </div>
@@ -381,10 +417,10 @@ function Analysis({ inputs, outputs, time, onPick }: { inputs: SimInputs; output
     <div className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <Segmented ariaLabel="Analysis view" value={tab} onChange={setTab} options={[
-          { value: 'profile', label: 'Production profile' },
+          { value: 'profile', label: <><span className="sm:hidden">Profile</span><span className="hidden sm:inline">Production profile</span></> },
           { value: 'tornado', label: 'Sensitivity' },
-          { value: 'map', label: 'Response map' },
-          { value: 'compare', label: 'Compare strategies' },
+          { value: 'map', label: <><span className="sm:hidden">Map</span><span className="hidden sm:inline">Response map</span></> },
+          { value: 'compare', label: <><span className="sm:hidden">Compare</span><span className="hidden sm:inline">Compare strategies</span></> },
         ]} />
       </div>
       <AnimatePresence mode="wait">
@@ -456,7 +492,7 @@ function Tornado({ inputs }: { inputs: SimInputs }) {
         {rows.map(r => {
           const bars = [{ v: r.down, c: CHART.water, n: '−10 %' }, { v: r.up, c: CHART.oil, n: '+10 %' }]
           return (
-            <div key={r.key} className="grid grid-cols-[150px_1fr_110px] items-center gap-3 text-[12px]" onMouseEnter={() => setHover(r.key)} onMouseLeave={() => setHover(null)}>
+            <div key={r.key} className="grid grid-cols-[92px_1fr_78px] sm:grid-cols-[150px_1fr_110px] items-center gap-2 sm:gap-3 text-[11px] sm:text-[12px]" onMouseEnter={() => setHover(r.key)} onMouseLeave={() => setHover(null)}>
               <div className={`text-right truncate transition-colors ${hover === r.key ? 'text-white' : 'text-[var(--ink-2)]'}`}><span className="num text-[10px] text-[var(--ink-3)] mr-1.5">{r.x}</span>{r.label}</div>
               <div className="relative h-5 rounded bg-white/[0.02]">
                 <div className="absolute left-1/2 top-[-2px] bottom-[-2px] w-px bg-[var(--line-strong)]" />
@@ -548,6 +584,7 @@ function ResponseMap({ inputs, onPick }: { inputs: SimInputs; onPick: (k: ParamK
 }
 
 function Compare({ inputs }: { inputs: SimInputs }) {
+  const narrow = useIsNarrow()
   const [metric, setMetric] = useState<'cop' | 'cwp' | 'oilCut' | 'heatPerOil'>('cop')
   const rows = useMemo(() => {
     const list = [{ name: 'Current', i: inputs, color: '#e8edf6' }, ...PRESETS.map((p, k) => ({ name: p.name, i: p.inputs as SimInputs, color: [CHART.oil, CHART.xg, CHART.water, CHART.steam][k] }))]
@@ -565,7 +602,7 @@ function Compare({ inputs }: { inputs: SimInputs }) {
           <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 60, bottom: 4, left: 8 }} barCategoryGap={8}>
             <CartesianGrid stroke="rgba(148,170,210,0.08)" horizontal={false} />
             <XAxis type="number" tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" />
-            <YAxis type="category" dataKey="name" width={140} tick={{ fill: '#a9b4c8', fontSize: 12 }} stroke="rgba(148,170,210,0.2)" />
+            <YAxis type="category" dataKey="name" width={narrow ? 100 : 140} tick={{ fill: '#a9b4c8', fontSize: narrow ? 10.5 : 12 }} stroke="rgba(148,170,210,0.2)" />
             <Tooltip cursor={{ fill: 'rgba(255,255,255,0.03)' }} content={({ active, payload }) => active && payload?.[0] ? (
               <div className="glass rounded-xl p-3 text-[12px]"><div className="text-white font-medium">{(payload[0].payload as any).name}</div><div className="text-[var(--ink-2)]">{meta[0]}: <b className="num text-white">{payload[0].value as number}</b> {meta[1]}</div></div>
             ) : null} />

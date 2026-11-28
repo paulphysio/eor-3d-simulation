@@ -97,7 +97,13 @@ input[type=range].rng:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6p
 .rig-label span { display: block; font-size: 10px; font-weight: 400; color: var(--ink-3); }
 .grad { font-size: 10px; color: #9fb3c8; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
 
+/* Let grid items shrink below their content's width, so wide controls scroll inside
+   their own box instead of stretching cards past the edge of a phone screen. */
+.grid > * { min-width: 0; }
+
 /* misc */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 .kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--ink-2); background: rgba(255,255,255,.03); }
 .focus-ring:focus-visible { outline: 2px solid var(--oil); outline-offset: 2px; }
 .shimmer { background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); background-size: 200% 100%; animation: shimmer 1.6s infinite; }
