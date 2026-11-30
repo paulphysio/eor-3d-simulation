@@ -124,8 +124,8 @@ export const TEAM = {
 /** Table 2.1 — selected Niger Delta heavy-oil fields (Odo, 2024; Evans et al., 2021) */
 export const NIGER_DELTA_FIELDS = [
   { field: 'Ugheli East', api: '15.9', terrain: 'Onshore' },
-  { field: 'Oweh', api: '16.7', terrain: 'Onshore' },
-  { field: 'Ogini', api: '17.0', terrain: 'Onshore' },
+  { field: 'Oweh', api: '16.4', terrain: 'Onshore' },
+  { field: 'Ogini', api: '16.7', terrain: 'Onshore' },
   { field: 'Kokori', api: '17.4', terrain: 'Onshore' },
   { field: 'Sapele', api: '19.5–20.6', terrain: 'Onshore' },
   { field: 'Mosogar', api: '20.3', terrain: 'Onshore' },
