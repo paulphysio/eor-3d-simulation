@@ -2,11 +2,13 @@
 import { Suspense, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Play, Pause, RotateCcw, Thermometer, Waves, Gauge, Droplet, Flame, Tag } from 'lucide-react'
+import { Play, Pause, RotateCcw, Thermometer, Waves, Gauge, Droplet, Flame, Tag, Wrench, ChevronLeft, ChevronRight, MousePointerClick, Boxes, X } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell as RCell, ReferenceLine } from 'recharts'
 import { FLOODS, FLUIDS, CORES, CRUDE, STEAM_PROPS, FloodRun, CHART } from '../../lib/labData'
 import { floodDerived, oilViscosityCp, mobilityRatio, HEAT_NOTE, displacingViscosity, instability, recoveredAt } from '../../lib/physics'
-import { SectionHeader, Reveal, Toggle, CanvasFallback, Note, InfoTip, useIsNarrow } from '../ui'
+import { SectionHeader, Reveal, Toggle, CanvasFallback, Note, InfoTip, useIsNarrow, Segmented } from '../ui'
+import { PARTS, PART, PartId, PartGroup, liveSpecs } from '../../lib/apparatus'
+import type { RigMode } from '../three/CoreFloodScene'
 
 const CoreFloodScene = dynamic(() => import('../three/CoreFloodScene'), { ssr: false, loading: () => <CanvasFallback label="Assembling core-flood rig" /> })
 
@@ -22,6 +24,24 @@ export default function Laboratory() {
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [labels, setLabels] = useState(true)
+  const [mode, setMode] = useState<RigMode>('replay')
+  const [explode, setExplode] = useState(0)
+  const [sel, setSel] = useState<PartId | null>(null)
+  const explore = mode === 'explore'
+  const selIdx = sel ? PARTS.findIndex(p => p.id === sel) : -1
+  const step = (d: number) => setSel(PARTS[(selIdx + d + PARTS.length) % PARTS.length].id)
+  useEffect(() => { if (explore) setPlaying(false); else setSel(null) }, [explore])
+  useEffect(() => {
+    if (!explore) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.('input, textarea')) return
+      if (e.key === 'Escape') setSel(null)
+      if (e.key === 'ArrowRight') setSel(s => PARTS[((s ? PARTS.findIndex(p => p.id === s) : -1) + 1) % PARTS.length].id)
+      if (e.key === 'ArrowLeft') setSel(s => PARTS[((s ? PARTS.findIndex(p => p.id === s) : 0) - 1 + PARTS.length) % PARTS.length].id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [explore])
 
   useEffect(() => { setT(0); setPlaying(true) }, [key])
   useEffect(() => {
@@ -41,9 +61,18 @@ export default function Laboratory() {
         Tertiary floods on a 20 % porosity sandy-shale plug saturated with 16.79 °API Niger Delta crude. Pick a run to replay it. The displacement front's shape comes from the mobility ratio of the measured fluids, and the collected volume ends at the measured value.
       </SectionHeader>
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Segmented ariaLabel="Laboratory view" value={mode} onChange={setMode} options={[
+          { value: 'replay', label: <span className="inline-flex items-center gap-1.5"><Play size={13} />Replay a flood</span> },
+          { value: 'explore', label: <span className="inline-flex items-center gap-1.5"><Wrench size={13} />Take the rig apart</span> },
+        ]} />
+        <span className="text-[12px] text-[var(--ink-3)]">{explore ? 'Every part from Chapter 3, modelled on the photographs in Figs 3.3–3.15. Click a part, or dismantle the rig.' : 'Replay any of the seven measured floods through the rig.'}</span>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
+        {explore && <PartsList sel={sel} onSelect={id => { setSel(id); if (window.matchMedia('(max-width: 1023px)').matches) document.getElementById('rig-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />}
         {/* run picker */}
-        <div className="panel p-3 flex flex-col gap-4">
+        <div className={`panel p-3 flex flex-col gap-4 ${explore ? 'hidden' : ''}`}>
           {GROUPS.map(g => (
             <div key={g.title}>
               <div className="eyebrow px-2 mb-2">{g.title}</div>
@@ -72,10 +101,33 @@ export default function Laboratory() {
         </div>
 
         {/* 3D rig */}
-        <div className="panel relative overflow-hidden h-[400px] sm:h-[480px] lg:h-[560px]">
+        <div id="rig-panel" className={`panel relative overflow-hidden scroll-mt-20 h-[400px] sm:h-[480px] lg:h-[560px] ${explore ? 'order-1 lg:order-none' : ''}`}>
           <Suspense fallback={<CanvasFallback />}>
-            <CoreFloodScene run={run} t={t} labels={labels} />
+            <CoreFloodScene run={run} t={t} labels={labels} mode={mode} explode={explode} selected={sel} onSelect={setSel} />
           </Suspense>
+          {explore ? (
+            <>
+              <div className="absolute z-20 top-3 left-3 glass rounded-xl px-3 py-2 pointer-events-none max-w-[70%]">
+                <div className="text-[11px] text-[var(--ink-3)] flex items-center gap-1.5"><MousePointerClick size={12} />Click any part · drag to orbit</div>
+                <div className="text-[14px] font-semibold text-white truncate">{sel ? PART[sel].name : 'Core-flood rig, UNIPORT'}</div>
+              </div>
+              {sel && <button onClick={() => setSel(null)} className="focus-ring absolute z-20 top-3 right-3 glass rounded-xl px-3 py-2 text-[12px] text-[var(--ink-2)] hover:text-white inline-flex items-center gap-1.5"><X size={13} />Whole rig</button>}
+              <div className="absolute z-20 bottom-3 left-3 right-3 glass rounded-2xl px-3 py-2.5 flex items-center gap-3">
+                <button onClick={() => setExplode(e => (e > 0.5 ? 0 : 1))} className="focus-ring h-10 px-3.5 flex-none rounded-xl bg-[var(--oil)] text-[#1a1004] text-[12.5px] font-semibold inline-flex items-center gap-1.5">
+                  <Boxes size={15} />{explode > 0.5 ? 'Assemble' : 'Dismantle'}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between text-[11px] mb-0.5"><span className="text-[var(--ink-3)]">Assembled</span><span className="text-[var(--ink-3)]">Dismantled</span></div>
+                  <input type="range" className="rng" aria-label="Dismantle the rig" min={0} max={1} step={0.01} value={explode} onChange={e => setExplode(parseFloat(e.target.value))}
+                    style={{ ['--c' as string]: '#f5a524', ['--track' as string]: `linear-gradient(90deg, #f5a524 ${explode * 100}%, rgba(148,170,210,0.14) ${explode * 100}%)` }} />
+                </div>
+                <div className="flex-none hidden sm:flex gap-1">
+                  <button onClick={() => step(-1)} aria-label="Previous part" className="focus-ring w-9 h-9 rounded-lg grid place-items-center text-[var(--ink-2)] hover:text-white hover:bg-white/5"><ChevronLeft size={16} /></button>
+                  <button onClick={() => step(1)} aria-label="Next part" className="focus-ring w-9 h-9 rounded-lg grid place-items-center text-[var(--ink-2)] hover:text-white hover:bg-white/5"><ChevronRight size={16} /></button>
+                </div>
+              </div>
+            </>
+          ) : (<>
           <div className="absolute z-20 top-3 left-3 glass rounded-xl px-3 py-2">
             <div className="text-[11px] text-[var(--ink-3)]">Now replaying</div>
             <div className="text-[14px] font-semibold text-white flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: run.color }} />{run.label}</div>
@@ -90,10 +142,13 @@ export default function Laboratory() {
                 style={{ ['--c' as string]: run.color, ['--track' as string]: `linear-gradient(90deg, ${run.color} ${t * 100}%, rgba(148,170,210,0.14) ${t * 100}%)` }} />
             </div>
           </div>
+          </>)}
         </div>
 
+        {explore && <PartCard sel={sel} run={run} idx={selIdx} onStep={step} onStart={() => setSel(PARTS[0].id)} />}
+
         {/* readouts */}
-        <div className="flex flex-col gap-3">
+        <div className={`flex flex-col gap-3 ${explore ? 'hidden' : ''}`}>
           <div className="panel p-4">
             <div className="eyebrow mb-1">Recovery efficiency</div>
             <div className="flex items-end gap-2">
@@ -262,6 +317,88 @@ function DataTable({ title, source, head, rows }: { title: string; source: strin
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+const GROUP_ORDER: PartGroup[] = ['Preparation', 'Core holder', 'Injection & measurement', 'Steam line']
+
+function PartsList({ sel, onSelect }: { sel: PartId | null; onSelect: (id: PartId) => void }) {
+  return (
+    <div className="panel p-3 flex flex-col gap-3 order-3 lg:order-none lg:max-h-[560px] lg:overflow-y-auto no-scrollbar">
+      {GROUP_ORDER.map(g => (
+        <div key={g}>
+          <div className="eyebrow px-2 mb-1.5">{g}</div>
+          <div className="flex flex-col">
+            {PARTS.filter(p => p.group === g).map(p => {
+              const n = PARTS.indexOf(p) + 1
+              const active = p.id === sel
+              return (
+                <button key={p.id} onClick={() => onSelect(p.id)} aria-pressed={active}
+                  className={`focus-ring relative text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 transition-colors ${active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.03]'}`}>
+                  {active && <motion.span layoutId="part-ind" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[var(--oil)]" />}
+                  <span className={`num text-[10.5px] w-5 h-5 flex-none rounded-md grid place-items-center ${active ? 'bg-[var(--oil)] text-[#1a1004]' : 'bg-white/[0.05] text-[var(--ink-3)]'}`}>{n}</span>
+                  <span className="min-w-0">
+                    <span className={`block text-[12.5px] leading-tight truncate ${active ? 'text-white font-semibold' : 'text-[var(--ink-2)]'}`}>{p.name}</span>
+                    <span className="block text-[10.5px] text-[var(--ink-3)] truncate">{p.role}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PartCard({ sel, run, idx, onStep, onStart }: { sel: PartId | null; run: FloodRun; idx: number; onStep: (d: number) => void; onStart: () => void }) {
+  if (!sel) {
+    return (
+      <div className="panel p-5 order-2 lg:order-none flex flex-col gap-3">
+        <div className="eyebrow">Explore the apparatus</div>
+        <div className="text-[18px] font-display font-semibold text-white leading-snug">{PARTS.length} parts, in the order the experiment uses them.</div>
+        <ul className="text-[12.5px] text-[var(--ink-2)] leading-relaxed list-disc pl-4 space-y-1">
+          <li><b className="text-white">Click</b> any part in the 3D view or in the list.</li>
+          <li><b className="text-white">Dismantle</b> to slide the core holder, accumulator and steam generator apart and see inside.</li>
+          <li>Use <b className="text-white">← →</b> to walk through the procedure; <b className="text-white">Esc</b> returns to the whole rig.</li>
+        </ul>
+        <button onClick={onStart} className="focus-ring mt-1 h-10 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5">Start the walkthrough<ChevronRight size={15} /></button>
+        <p className="text-[11px] text-[var(--ink-3)] leading-relaxed">Gauge readings and the highlighted values follow the flood picked in “Replay a flood” (now: {run.label}).</p>
+      </div>
+    )
+  }
+  const p = PART[sel]
+  const live = liveSpecs(sel, run)
+  return (
+    <div className="panel p-5 order-2 lg:order-none flex flex-col">
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow">{p.group} · {idx + 1} / {PARTS.length}</span>
+        <span className="text-[10.5px] px-2 py-0.5 rounded-md border border-[var(--line)] text-[var(--ink-3)] whitespace-nowrap">{p.source}</span>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={sel} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="flex-1">
+          <h3 className="mt-2 text-[19px] font-display font-semibold text-white leading-snug">{p.name}</h3>
+          <div className="text-[12px] text-[var(--oil)] font-medium">{p.role}</div>
+          <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--ink-2)]">{p.text}</p>
+          {(p.specs.length > 0 || live.length > 0) && (
+            <table className="mt-3 w-full text-[12px]">
+              <tbody>
+                {[...p.specs, ...live].map(([k, v], i) => (
+                  <tr key={k} className="border-t border-[var(--line)]">
+                    <td className={`py-1.5 pr-2 ${i >= p.specs.length ? 'text-[var(--oil)]' : 'text-[var(--ink-3)]'}`}>{k}</td>
+                    <td className="py-1.5 text-right num text-white">{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <div className="mt-4 flex gap-2">
+        <button onClick={() => onStep(-1)} className="focus-ring flex-1 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[12.5px] text-[var(--ink-2)] inline-flex items-center justify-center gap-1"><ChevronLeft size={14} />Previous</button>
+        <button onClick={() => onStep(1)} className="focus-ring flex-1 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[12.5px] text-white inline-flex items-center justify-center gap-1">Next<ChevronRight size={14} /></button>
+      </div>
     </div>
   )
 }
