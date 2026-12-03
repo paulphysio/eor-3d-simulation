@@ -30,7 +30,7 @@ export default function Model() {
             <div className="text-[16px] font-semibold text-white mb-1">Field-scale proxy · model card</div>
             <div className="text-[12.5px] text-[var(--ink-3)] mb-5">Surrogate of an Eclipse thermal simulation study of Niger Delta heavy oil (API 17–19, 20 % porosity)</div>
             <div className="grid sm:grid-cols-4 gap-3 mb-6">
-              {[['150', 'Eclipse runs'], ['17', 'input variables'], ['0.60', 'best CV R² (reported)'], ['2', 'targets: COP, CWP']].map(([v, l]) => (
+              {[['150', 'Eclipse runs'], ['17', 'input variables'], ['0.60', 'best hold-out R² (random forest)'], ['2', 'targets: COP, CWP']].map(([v, l]) => (
                 <div key={l} className="rounded-xl p-3 bg-white/[0.03] border border-[var(--line)]">
                   <div className="num text-[24px] font-semibold text-white">{v}</div>
                   <div className="text-[11px] text-[var(--ink-3)]">{l}</div>
@@ -57,11 +57,11 @@ export default function Model() {
               </div>
               <div className="rounded-xl p-4 bg-white/[0.02] border border-[var(--line)]">
                 <div className="text-white font-medium mb-1">Feature ranking (RF, 500 trees)</div>
-                Steam quality &gt; injection rate &gt; temperature &gt; producer BHPs &gt; well locations
+                Injection rate (0.40) &gt; injector location (0.14, 0.06) &gt; producer BHPs, steam quality, temperature (small)
               </div>
             </div>
             <p className="mt-4 text-[12px] leading-relaxed text-[var(--ink-3)]">
-              In-browser engine: a third-order polynomial response surface whose coefficients reproduce the ensemble mean, range and feature ranking. It runs in microseconds so the 3D view can update live. The trained gradient-boosting model and the raw run table are in the companion repository.
+              In-browser engine: an illustrative polynomial response surface, not the trained model. Its coefficients reproduce the ensemble mean, range, feature ranking and the negative effect of injection rate on oil, so the 3D view can update live. The trained random-forest and gradient-boosting models are in the companion repository.
             </p>
           </div>
         </Reveal>
@@ -71,9 +71,9 @@ export default function Model() {
             <div className="flex items-center gap-2 mb-4"><AlertTriangle size={16} className="text-[var(--oil)]" /><div className="text-[16px] font-semibold text-white">Limitations</div></div>
             <ul className="flex flex-col gap-3 text-[12.5px] leading-relaxed text-[var(--ink-2)]">
               {[
-                'Laboratory floods used one core (A) and single runs per condition. There are no repeats, so no error bars yet.',
+                'All seven laboratory floods used one plug (pore volume 13.92 cm³) with a single run per condition. There are no repeats, so no error bars yet.',
                 'The proxy has no chemical-additive input. Hot-chemical benefits are shown at lab scale only, not yet upscaled.',
-                'CV R² of 0.60 means roughly 40 % of run-to-run variance is unexplained. Treat outputs as screening estimates.',
+                'The best trained proxy reached R² = 0.60 on 30 held-out runs and about 0.45 in five-fold cross-validation, so much of the run-to-run variance is unexplained. Treat outputs as screening estimates.',
                 'Predictions are clamped to the training range. Combinations beyond it are flagged as extrapolation.',
                 'The 3D saturation and temperature fields and time profiles are illustrative interpretations of end-of-run totals.',
                 'Interfacial tension and relative permeability were not measured, so mobility ratios assume equal end-points.',

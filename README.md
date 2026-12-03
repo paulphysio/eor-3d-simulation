@@ -16,7 +16,7 @@ A locally sourced **xanthan-gum flood at 80 °C recovered 97.89 % of OOIP**. Tha
 | **3D Simulator** | 10 × 10 × 3 five-spot steam flood with stratigraphy (Benin, Agbada, cap rock, reservoir, Akata). It has voxel fields for oil saturation, temperature and viscosity, a growing steam chamber, flow particles, animated pumpjacks and a steam-generator facility. Also includes cutaway, X-ray, lift-overburden, layer filter, camera presets, a timeline, cell inspection, live KPIs, a production profile, a tornado sensitivity chart, a 2-D response map, strategy comparison, CSV and PNG export, and saved scenarios. |
 | **Laboratory** | 3D core-flood rig replaying all seven floods (Tables 4.16–4.19). The front's fingering is driven by the mobility ratio of the measured fluids. Includes recovery and heat-demand charts and the petrophysics and fluid-property tables. |
 | **Science** | Interactive explainers: viscosity vs temperature (Beggs–Robinson calibrated to 438 cP @ 29 °C), mobility ratio with an animated displacement front, capillary number with a desaturation curve, recovery stages and the EOR taxonomy. |
-| **Methods** | Proxy model card (X1–X17, ensemble statistics, CV R²), limitations, a proposed master's research programme, target fields, team and citation. |
+| **Methods** | Proxy model card (X1–X17, ensemble statistics, hold-out and cross-validated R²), limitations, a proposed master's research programme, target fields, team and citation. |
 
 Keyboard (simulator): `Space` play/pause · `1–4` camera views · `X` X-ray · `E` lift overburden · `L` labels.
 

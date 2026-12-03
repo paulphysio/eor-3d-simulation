@@ -1,11 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Field-scale steam-flood proxy
-// Response surface calibrated to the statistics of 150 Eclipse thermal runs
-// (Niger Delta heavy oil, API 17–19, 20 % porosity).
+// Illustrative response surface tuned to the published results of 150 Eclipse
+// thermal runs (github.com/paulphysio/niger-delta-eor-proxy-model):
 //   COP: mean 5.94, sd 1.47, range 2.72 – 8.85  (×10³ bbl)
-//   CWP: mean 8.47, sd 1.48, range 5.63 – 11.88 (×10³ bbl)
-// Feature ranking (Random Forest, 500 trees): X6 steam quality > X5 rate >
-// X7 temperature > X1–X4 producer BHP > X8–X17 well locations.
+//   CWP: mean 8.47, sd 1.48, range 5.63 – 11.88 (×10³ bbl); COP–CWP r = −0.93
+//   Injection rate dominates (RF importance 0.40; r = −0.53 with COP), then
+//   injector location (0.14 + 0.06); steam quality, temperature and producer
+//   BHPs have small effects. Best trained model: random forest, hold-out
+//   R² = 0.60 (≈0.45 in 5-fold CV). This surface is NOT the trained model: its
+//   coefficients only reproduce those statistics so the 3D view can run live.
 // ─────────────────────────────────────────────────────────────────────────────
 import { heatInjectionMMBtuD } from './physics'
 
@@ -53,18 +56,18 @@ export interface ParamMeta {
 
 export const PARAMS: ParamMeta[] = [
   { key: 'steamQuality', x: 'X6', label: 'Steam quality', unit: '', min: 0.1, max: 1, step: 0.05, group: 'injection', inProxy: true,
-    help: 'Mass fraction of vapour in the injected stream. Higher quality carries far more latent heat per barrel — the single strongest driver of oil recovery in the Eclipse ensemble.' },
+    help: 'Mass fraction of vapour in the injected stream. Higher quality carries far more latent heat per barrel, yet in the Eclipse ensemble it moved cumulative oil much less than injection rate did.' },
   { key: 'temperature', x: 'X7', label: 'Injection temperature', unit: '°C', min: 60, max: 120, step: 5, group: 'injection', inProxy: true,
     help: 'Hotter injectant lowers crude viscosity (438 cP at 29 °C → ≈12 cP at 80 °C), improving mobility. Hot-chemical floods reached 98 % recovery at only 80 °C in the lab.' },
   { key: 'injectionRate', x: 'X5', label: 'Injection rate', unit: 'bbl/d', min: 100, max: 800, step: 25, group: 'injection', inProxy: true,
-    help: 'Volumetric injection rate (cold-water equivalent). More rate accelerates the front but also raises water production and early breakthrough risk.' },
+    help: 'Volumetric injection rate (cold-water equivalent). The strongest input in the Eclipse ensemble: higher rates gave less cumulative oil (r = −0.53) and more water, consistent with earlier breakthrough.' },
   { key: 'bhpP1', x: 'X1', label: 'Producer 1 BHP', unit: 'psi', min: 500, max: 4000, step: 100, group: 'producers', inProxy: true,
     help: 'Flowing bottom-hole pressure. Lower BHP = larger drawdown = more inflow, until sand/gas limits are reached.' },
   { key: 'bhpP2', x: 'X2', label: 'Producer 2 BHP', unit: 'psi', min: 500, max: 4000, step: 100, group: 'producers', inProxy: true, help: 'Flowing bottom-hole pressure of producer 2.' },
   { key: 'bhpP3', x: 'X3', label: 'Producer 3 BHP', unit: 'psi', min: 500, max: 4000, step: 100, group: 'producers', inProxy: true, help: 'Flowing bottom-hole pressure of producer 3.' },
   { key: 'bhpP4', x: 'X4', label: 'Producer 4 BHP', unit: 'psi', min: 500, max: 4000, step: 100, group: 'producers', inProxy: true, help: 'Flowing bottom-hole pressure of producer 4.' },
   { key: 'injI', x: 'X8', label: 'Injector i-index', unit: '', min: 1, max: 10, step: 1, group: 'placement', inProxy: true,
-    help: 'Injector column on the 10 × 10 simulation grid. Central placement balances the pattern.' },
+    help: 'Injector column on the 10 × 10 simulation grid. Injector location was the second most important input in the Eclipse ensemble; here a central injector is assumed best.' },
   { key: 'injJ', x: 'X9', label: 'Injector j-index', unit: '', min: 1, max: 10, step: 1, group: 'placement', inProxy: true,
     help: 'Injector row on the 10 × 10 simulation grid.' },
   { key: 'p1I', x: 'X10', label: 'Producer pattern i', unit: '', min: 1, max: 5, step: 1, group: 'placement', inProxy: false,
@@ -86,8 +89,8 @@ export const DEFAULT_PARAMS: SimInputs = {
 }
 
 export const OPTIMAL_PARAMS: SimInputs = {
-  steamQuality: 0.85, temperature: 100, injectionRate: 550,
-  bhpP1: 1200, bhpP2: 1200, bhpP3: 1200, bhpP4: 1200,
+  steamQuality: 0.7, temperature: 80, injectionRate: 150,
+  bhpP1: 1500, bhpP2: 1500, bhpP3: 1500, bhpP4: 1500,
   injI: 5, injJ: 5, p1I: 2, p1J: 2,
 }
 
@@ -99,7 +102,7 @@ export const LOW_ENERGY: SimInputs = {
 
 export const PRESETS = [
   { id: 'base', name: 'Base case', tag: '80 °C · SQ 0.70', inputs: DEFAULT_PARAMS, blurb: 'Field analogue of the 80 °C laboratory programme.' },
-  { id: 'opt', name: 'Proxy optimum', tag: '100 °C · 1200 psi', inputs: OPTIMAL_PARAMS, blurb: 'Best combination found on the proxy optimisation map.' },
+  { id: 'opt', name: 'Low-rate optimum', tag: '150 bbl/d · centre', inputs: OPTIMAL_PARAMS, blurb: 'Lower injection rate with a central injector: the direction the Eclipse ensemble favoured for cumulative oil.' },
   { id: 'lean', name: 'Low-energy drawdown', tag: '80 °C · 1000 psi', inputs: LOW_ENERGY, blurb: 'Less heat, more drawdown — tests energy-efficient operation.' },
   { id: 'steam', name: 'High-energy steam', tag: '120 °C · SQ 1.0', inputs: STEAM_ONLY, blurb: 'Dry steam at maximum temperature — highest heat cost.' },
 ] as const
@@ -123,27 +126,29 @@ function features(i: SimInputs) {
   const avgP = (norm(i.bhpP1, 500, 4000) + norm(i.bhpP2, 500, 4000) + norm(i.bhpP3, 500, 4000) + norm(i.bhpP4, 500, 4000)) / 4
   const di = norm(i.injI, 1, 10)
   const dj = norm(i.injJ, 1, 10)
-  const spatial = 0.1 * (1 - Math.abs(di - 0.5) - Math.abs(dj - 0.5))
-  return { sq, t, ir, avgP, spatial }
+  // 1 at the grid centre, 0 in a corner
+  const loc = 1 - (Math.abs(di - 0.5) + Math.abs(dj - 0.5))
+  return { sq, t, ir, avgP, loc }
 }
 
 /** Unclamped COP response surface (×10³ bbl). */
 export function rawCOP(inputs: SimInputs): number {
-  const { sq, t, ir, avgP, spatial } = features(inputs)
+  const { sq, t, ir, avgP, loc } = features(inputs)
   return 5.94
-    + 1.82 * sq + 0.91 * t + 0.64 * ir - 1.28 * avgP
-    + 0.78 * sq * t + 0.44 * sq * ir - 0.31 * ir * avgP
-    + 0.22 * sq * sq * t - 0.18 * avgP * avgP + 0.15 * t * ir
-    + spatial
+    - 2.7 * (ir - 0.5) + 0.35 * (ir - 0.5) * (ir - 0.5)
+    + 1.1 * (loc - 0.6)
+    + 0.4 * (sq - 0.5) + 0.3 * (t - 0.5) + 0.15 * (sq - 0.5) * (t - 0.5)
+    - 0.4 * (avgP - 0.5)
 }
 
 /** Unclamped CWP response surface (×10³ bbl). */
 export function rawCWP(inputs: SimInputs): number {
-  const { sq, t, ir, avgP } = features(inputs)
+  const { sq, t, ir, avgP, loc } = features(inputs)
   return 8.47
-    + 1.45 * ir + 0.68 * t - 0.82 * avgP
-    + 0.35 * sq * ir + 0.28 * t * ir - 0.22 * sq * avgP
-    + 0.18 * ir * ir - 0.14 * avgP * avgP
+    + 2.6 * (ir - 0.5) + 0.2 * (ir - 0.5) * (ir - 0.5)
+    - 0.9 * (loc - 0.6)
+    - 0.25 * (sq - 0.5) + 0.2 * (t - 0.5)
+    - 0.3 * (avgP - 0.5)
 }
 
 export const predictCOP = (i: SimInputs) => Math.min(COP_RANGE.max, Math.max(COP_RANGE.min, rawCOP(i)))

@@ -57,8 +57,8 @@ export default function Laboratory() {
 
   return (
     <div className="max-w-[1500px] mx-auto px-4 md:px-8 py-10">
-      <SectionHeader as="h1" eyebrow="Laboratory evidence · Chapter 4" title={<>Seven core floods, <span className="text-gradient">one clear winner</span>.</>}>
-        Tertiary floods on a 20 % porosity sandy-shale plug saturated with 16.79 °API Niger Delta crude. Pick a run to replay it. The displacement front's shape comes from the mobility ratio of the measured fluids, and the collected volume ends at the measured value.
+      <SectionHeader as="h1" eyebrow="Laboratory evidence · Chapter 4" title={<>Seven core floods, <span className="text-gradient">steam matched at 80 °C</span>.</>}>
+        Displacement floods on a 20 % porosity sandy-shale plug saturated with 16.79 °API Niger Delta crude. Pick a run to replay it. The displacement front's shape comes from the mobility ratio of the measured fluids, and the collected volume ends at the measured value.
       </SectionHeader>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">

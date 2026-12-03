@@ -511,7 +511,7 @@ function Tornado({ inputs }: { inputs: SimInputs }) {
           )
         })}
       </div>
-      <div className="mt-3"><Note>Computed on the un-clamped response surface so the ranking stays informative near the ensemble limits. Steam quality (X6) dominating oil while injection rate (X5) dominates water matches the Random Forest feature ranking from the Eclipse study.</Note></div>
+      <div className="mt-3"><Note>Computed on the un-clamped response surface so the ranking stays informative near the ensemble limits. Injection rate (X5) dominating both oil and water, with injector location next, matches the random-forest feature ranking from the Eclipse study.</Note></div>
     </div>
   )
 }
@@ -613,7 +613,7 @@ function Compare({ inputs }: { inputs: SimInputs }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <Note>&ldquo;High-energy steam&rdquo; and &ldquo;Proxy optimum&rdquo; can tie on oil because both reach the ensemble ceiling — the Energy view separates them. That trade-off (similar oil, very different heat bill) is the field-scale echo of the laboratory finding.</Note>
+      <Note>In the Eclipse ensemble, steam quality and temperature moved cumulative oil far less than injection rate did, so &ldquo;High-energy steam&rdquo; recovers little more oil than the base case at a much higher heat bill. The Energy view shows the gap, the field-scale echo of the laboratory finding.</Note>
     </div>
   )
 }

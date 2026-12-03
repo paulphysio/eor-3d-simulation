@@ -164,8 +164,8 @@ export default function Overview() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[
-              { i: <FlaskConical size={20} />, t: 'Core flooding', d: '7 tertiary floods · 2 cores · 3 fluids · 50–120 °C', go: 'laboratory' },
-              { i: <Layers size={20} />, t: 'Eclipse history match', d: 'Thermal model calibrated to lab recovery', go: 'model' },
+              { i: <FlaskConical size={20} />, t: 'Core flooding', d: '7 floods · 4 injectants · 50–120 °C', go: 'laboratory' },
+              { i: <Layers size={20} />, t: 'Eclipse thermal model', d: 'Five-spot steam flood of a Niger Delta heavy-oil reservoir', go: 'model' },
               { i: <Box size={20} />, t: '150-run ensemble', d: '17 inputs: BHPs, rate, quality, temperature, well grid', go: 'model' },
               { i: <Cpu size={20} />, t: 'ML proxy', d: 'Surrogate predicts COP & CWP in microseconds', go: 'model' },
               { i: <LineIcon size={20} />, t: '3D simulator', d: 'Real-time what-if, sensitivity & optimisation', go: 'simulator' },
