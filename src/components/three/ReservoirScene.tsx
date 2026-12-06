@@ -198,7 +198,7 @@ function Voxels({ cells, property, layer, onHover }: { cells: Cell[]; property: 
   )
 }
 
-// ── Steam chamber glow ──────────────────────────────────────────────────────
+// ── Heated chemical bank glow ───────────────────────────────────────────────
 function SteamChamber({ x, z, radius, intensity }: { x: number; z: number; radius: number; intensity: number }) {
   const ref = useRef<THREE.Mesh>(null)
   const mat = useRef<THREE.MeshStandardMaterial>(null)
@@ -283,7 +283,7 @@ function Pumpjack({ x, z, speed, rotation }: { x: number; z: number; speed: numb
   )
 }
 
-// ── Injector surface facility: wellhead + steam generator + puffs ──────────
+// ── Injector surface facility: wellhead + heater / chemical mixing skid ─────
 function InjectorFacility({ x, z, intensity }: { x: number; z: number; intensity: number }) {
   const puffs = useRef<THREE.Group>(null)
   const seeds = useMemo(() => Array.from({ length: 14 }, (_, k) => ({ o: k / 14, dx: (Math.random() - 0.5) * 0.25 })), [])
@@ -309,19 +309,16 @@ function InjectorFacility({ x, z, intensity }: { x: number; z: number; intensity
         <mesh position={[0, 0.42, 0]} castShadow><cylinderGeometry args={[0.08, 0.08, 0.4, 12]} />{steel}</mesh>
         <mesh position={[0, 0.5, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.05, 0.05, 0.5, 10]} />{steel}</mesh>
         <mesh position={[0, 0.66, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.018, 8, 20]} /><meshStandardMaterial color="#e8553a" emissive="#e8553a" emissiveIntensity={1.4} toneMapped={false} /></mesh>
-        {/* insulated steam line */}
+        {/* insulated injection line */}
         <mesh position={[0.8, 0.5, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.055, 0.055, 1.6, 12]} /><meshStandardMaterial color="#c8ccd2" metalness={0.3} roughness={0.5} /></mesh>
       </group>
-      {/* steam generator skid */}
+      {/* heater and chemical mixing skid (the injectant is a hot liquid at 80 °C, so no steam plume) */}
       <group position={[gx2, 0.06, z]}>
         <mesh position={[0.4, 0.35, 0]} castShadow><boxGeometry args={[0.9, 0.7, 0.6]} /><meshStandardMaterial color="#3a4452" metalness={0.5} roughness={0.5} /></mesh>
         <mesh position={[0.4, 0.36, 0.305]}><planeGeometry args={[0.7, 0.08]} /><meshStandardMaterial color="#e8553a" emissive="#e8553a" emissiveIntensity={1.2 * intensity} toneMapped={false} /></mesh>
-        <mesh position={[0.65, 1.05, 0]} castShadow><cylinderGeometry args={[0.08, 0.1, 0.8, 12]} />{steel}</mesh>
-        <group ref={puffs} position={[0.65, 1.45, 0]}>
-          {seeds.map((_, k) => (
-            <mesh key={k}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color="#e9eef5" transparent opacity={0.3} depthWrite={false} roughness={1} /></mesh>
-          ))}
-        </group>
+        <mesh position={[0.95, 0.55, 0]} castShadow><cylinderGeometry args={[0.18, 0.18, 1.0, 16]} /><meshStandardMaterial color="#2dd4a8" metalness={0.3} roughness={0.5} /></mesh>
+        <mesh position={[-0.05, 0.5, 0]} castShadow><cylinderGeometry args={[0.15, 0.15, 0.9, 16]} /><meshStandardMaterial color="#a78bfa" metalness={0.3} roughness={0.5} /></mesh>
+        <group ref={puffs} />
       </group>
     </group>
   )
@@ -421,7 +418,7 @@ function SceneContent(p: Required<Omit<SceneProps, 'view' | 'onHoverCell'>> & Pi
   const inj: [number, number] = [gx(inputs.injI), gz(inputs.injJ)]
   const prods = producerCells(inputs).map(([i, j]) => [gx(i), gz(j)] as [number, number])
   const bhps = [inputs.bhpP1, inputs.bhpP2, inputs.bhpP3, inputs.bhpP4]
-  const intensity = 0.25 + 0.45 * inputs.steamQuality + 0.3 * (inputs.injectionRate / 800)
+  const intensity = 0.3 + 0.5 * ((inputs.injectionRate - 10000) / 90000)
   const rs = steamRadius(inputs, outputs, time, 0)
 
   const onHover = (c: Cell | null) => { setHoverCell(c); p.onHoverCell?.(c) }
@@ -446,19 +443,19 @@ function SceneContent(p: Required<Omit<SceneProps, 'view' | 'onHoverCell'>> & Pi
       <SteamChamber x={inj[0]} z={inj[1]} radius={rs} intensity={intensity} />
       <FlowParticles from={inj} to={prods} intensity={intensity} reach={rs + 1.4} />
 
-      <WellBore x={inj[0]} z={inj[1]} color="#ff6a3a" label="INJ-1" sub={`${inputs.injectionRate} bbl/d · ${inputs.temperature}°C`} labels={labels} injector />
+      <WellBore x={inj[0]} z={inj[1]} color="#ff6a3a" label="INJ-1" sub={`${Math.round(inputs.injectionRate / 1000)}k STB/d · ${inputs.temperature} °C`} labels={labels} injector />
       <InjectorFacility x={inj[0]} z={inj[1]} intensity={intensity} />
       {prods.map(([x, z], k) => (
         <group key={k}>
           <WellBore x={x} z={z} color="#ffb340" label={`P-${k + 1}`} sub={`${bhps[k]} psi BHP`} labels={labels} />
-          <Pumpjack x={x} z={z} speed={0.8 + 2.4 * (1 - (bhps[k] - 500) / 3500)} rotation={x > inj[0] ? Math.PI : 0} />
+          <Pumpjack x={x} z={z} speed={0.8 + 2.4 * (1 - (bhps[k] - 1000) / 2250)} rotation={x > inj[0] ? Math.PI : 0} />
         </group>
       ))}
 
       {hoverCell && !showcase && (
         <Html position={[gx(hoverCell.i), RES_TOP + 0.4, gz(hoverCell.j)]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
           <div className="cell-tip">
-            <div className="h">Cell ({hoverCell.i}, {hoverCell.j}, {hoverCell.k + 1})<span className={`z z-${hoverCell.zone}`}>{hoverCell.zone === 'steam' ? 'Steam zone' : hoverCell.zone === 'hot-water' ? 'Hot condensate' : 'Unswept'}</span></div>
+            <div className="h">Cell ({hoverCell.i}, {hoverCell.j}, {hoverCell.k + 1})<span className={`z z-${hoverCell.zone}`}>{hoverCell.zone === 'steam' ? 'Swept by hot chemical' : hoverCell.zone === 'hot-water' ? 'Chemical front' : 'Unswept'}</span></div>
             <div className="r"><span>So</span><b>{hoverCell.so.toFixed(2)}</b></div>
             <div className="r"><span>T</span><b>{hoverCell.temp.toFixed(0)} °C</b></div>
             <div className="r"><span>μ oil</span><b>{hoverCell.visc < 20 ? hoverCell.visc.toFixed(1) : hoverCell.visc.toFixed(0)} cP</b></div>

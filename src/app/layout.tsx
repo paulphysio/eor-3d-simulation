@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     title: SITE.title,
     description: SITE.description,
     locale: 'en_GB',
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: '3D reservoir model of a Niger Delta steam-flood five-spot with the headline: 97.9 % recovery at 80 °C' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: '3D reservoir model of a Niger Delta heavy-oil field with the headline: 97.9 % recovery at 80 °C' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -92,7 +92,7 @@ const jsonLd = {
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       author: { '@id': `${SITE.url}/#author` },
-      description: 'Real-time 3D steam-flood simulator driven by a proxy model trained on 150 Eclipse thermal reservoir simulations of Niger Delta heavy oil.',
+      description: 'Real-time 3D simulator of a hot alkali–polymer flood at 80 °C, driven by a random-forest proxy trained on 200 Eclipse simulations of Niger Delta heavy oil.',
     },
     {
       '@type': 'ScholarlyArticle',

@@ -9,7 +9,7 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, BarChart, Bar, Cell as RCell, LabelList } from 'recharts'
 import {
   SimInputs, simulate, PARAMS, PARAM_BY_KEY, PRESETS, DEFAULT_PARAMS, sensitivity, responseGrid, ParamKey,
-  COP_RANGE, getScenarios, saveScenario, loadScenario, deleteScenario, SimOutputs,
+  COP_RANGE, ENSEMBLE, getScenarios, saveScenario, loadScenario, deleteScenario, SimOutputs,
 } from '../../lib/proxyModel'
 import { productionProfile, RAMPS, FieldProperty, PROJECT_YEARS, Cell } from '../../lib/fieldModel'
 import { CHART } from '../../lib/labData'
@@ -19,7 +19,7 @@ import type { CameraView } from '../three/ReservoirScene'
 const ReservoirScene = dynamic(() => import('../three/ReservoirScene'), { ssr: false, loading: () => <CanvasFallback label="Building reservoir model" /> })
 
 const BASE_OUT = simulate(DEFAULT_PARAMS)
-const COLOR_BY_GROUP = { injection: '#ff6a3a', producers: '#3b9eff', placement: '#2dd4a8' }
+const COLOR_BY_GROUP = { injection: '#ff6a3a', chemistry: '#2dd4a8', producers: '#3b9eff' }
 
 // ─────────────────────────────────────────────────────────────────────────────
 export default function Simulator() {
@@ -91,14 +91,12 @@ export default function Simulator() {
   const exportCsv = () => {
     const prof = productionProfile(inputs, outputs)
     const lines = [
-      '# Niger Delta EOR Simulator — scenario export',
-      ...PARAMS.map(p => `# ${p.x} ${p.label},${inputs[p.key]}${p.unit ? ' ' + p.unit : ''}`),
-      `# COP (x10^3 bbl),${outputs.cop.toFixed(3)}`,
-      `# CWP (x10^3 bbl),${outputs.cwp.toFixed(3)}`,
-      `# Oil cut (%),${outputs.oilCut.toFixed(2)}`,
-      `# Heat injection (MMBtu/d),${outputs.heatMMBtuD.toFixed(2)}`,
-      'year,cum_oil_x1e3_bbl,cum_water_x1e3_bbl,water_cut_pct (illustrative profile)',
-      ...prof.map(r => `${r.year},${r.oil},${r.water},${r.waterCut}`),
+      '# Niger Delta EOR Simulator — scenario export (alkali–polymer flood at 80 °C, random-forest proxy of 200 Eclipse runs)',
+      ...PARAMS.map(p => `# ${p.x} ${p.label},${inputs[p.key]}${p.unit ? ' ' + p.unit : ' (simulator units)'}`),
+      `# FOTP (million STB),${outputs.fotp.toFixed(3)}`,
+      `# Heat to raise injectant to 80 °C (MMBtu/d, derived),${outputs.heatMMBtuD.toFixed(1)}`,
+      'progress_pct,cum_oil_million_stb (illustrative profile; only the end value is from the proxy)',
+      ...prof.map(r => `${r.year},${r.oil}`),
     ]
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' })
     const a = document.createElement('a')
@@ -149,7 +147,8 @@ export default function Simulator() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
           <div className="eyebrow mb-1.5">Field-scale simulator</div>
-          <h1 className="font-display text-[28px] md:text-[34px] font-semibold text-white leading-tight">Steam-flood five-spot · 10 × 10 × 3 grid</h1>
+          <h1 className="font-display text-[28px] md:text-[34px] font-semibold text-white leading-tight">Hot alkali–polymer flood at 80 °C</h1>
+          <p className="text-[12.5px] text-[var(--ink-3)] mt-1">Random-forest proxy of {ENSEMBLE.runs} Eclipse runs · one injector, four producers · cross-validated R² {ENSEMBLE.cvR2}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map(p => (
@@ -200,8 +199,8 @@ export default function Simulator() {
               <button onClick={() => { setTime(0); setPlaying(false) }} aria-label="Rewind" className="focus-ring w-8 h-8 flex-none rounded-lg grid place-items-center text-[var(--ink-2)] hover:text-white hover:bg-white/5"><RotateCcw size={14} /></button>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between text-[11px] mb-0.5">
-                  <span className="text-[var(--ink-3)]">Injection time</span>
-                  <span className="num text-white">Year {year.toFixed(1)} <span className="text-[var(--ink-3)]">/ {PROJECT_YEARS}</span></span>
+                  <span className="text-[var(--ink-3)]">Injection progress</span>
+                  <span className="num text-white">{year.toFixed(0)}<span className="text-[var(--ink-3)]"> %</span></span>
                 </div>
                 <input type="range" className="rng" aria-label="Simulation time" min={0} max={1} step={0.001} value={time} onChange={e => { setTime(parseFloat(e.target.value)); setPlaying(false) }}
                   style={{ ['--c' as string]: '#f5a524', ['--track' as string]: `linear-gradient(90deg, #ff6a3a, #f5a524 ${time * 100}%, rgba(148,170,210,0.14) ${time * 100}%)` }} />
@@ -267,10 +266,10 @@ function Controls({ inputs, change, setInputs }: { inputs: SimInputs; change: (k
   const [linkBhp, setLinkBhp] = useState(true)
   useEffect(() => { setSaved(Object.keys(getScenarios())) }, [])
 
-  const groups: { id: 'injection' | 'producers' | 'placement'; title: string; icon: JSX.Element; note: string }[] = [
-    { id: 'injection', title: 'Injection', icon: <Flame size={14} />, note: 'Heat & fluid delivered by INJ-1' },
+  const groups: { id: 'injection' | 'chemistry' | 'producers'; title: string; icon: JSX.Element; note: string }[] = [
+    { id: 'injection', title: 'Injection', icon: <Flame size={14} />, note: 'Hot chemical solution at 80 °C into INJ-1' },
+    { id: 'chemistry', title: 'Chemical mixture', icon: <Droplet size={14} />, note: 'Simulator input units, 1–100' },
     { id: 'producers', title: 'Producers', icon: <Gauge size={14} />, note: 'Bottom-hole pressure controls drawdown' },
-    { id: 'placement', title: 'Well placement', icon: <Crosshair size={14} />, note: '10 × 10 Eclipse grid indices' },
   ]
 
   const setBhp = (k: ParamKey, v: number) => {
@@ -295,8 +294,8 @@ function Controls({ inputs, change, setInputs }: { inputs: SimInputs; change: (k
           <div className="flex flex-col gap-3">
             {PARAMS.filter(p => p.group === g.id).filter(p => !(g.id === 'producers' && linkBhp && p.key !== 'bhpP1')).map(p => (
               <Slider key={p.key} tag={p.x} label={g.id === 'producers' && linkBhp ? 'All producers BHP' : p.label} value={inputs[p.key]} min={p.min} max={p.max} step={p.step} unit={p.unit}
-                color={COLOR_BY_GROUP[g.id]} help={p.help} muted={!p.inProxy}
-                format={p.key === 'steamQuality' ? v => v.toFixed(2) : undefined}
+                color={COLOR_BY_GROUP[g.id]} help={p.help}
+                format={p.key === 'injectionRate' ? v => `${(v / 1000).toFixed(0)}k` : undefined}
                 onChange={v => (g.id === 'producers' ? setBhp(p.key, v) : change(p.key, v))} />
             ))}
           </div>
@@ -337,12 +336,10 @@ function Delta({ v, invert = false }: { v: number; invert?: boolean }) {
 function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimInputs; onExport: () => void }) {
   const d = (a: number, b: number) => ((a - b) / b) * 100
   const cards = [
-    { k: 'Cumulative oil', v: (outputs.cop * 1000).toFixed(0), u: 'bbl', delta: d(outputs.cop, BASE_OUT.cop), c: CHART.oil, icon: <Droplet size={14} />, tip: 'COP — proxy prediction of cumulative oil produced over the project (×10³ bbl in the Eclipse ensemble).' },
-    { k: 'Cumulative water', v: (outputs.cwp * 1000).toFixed(0), u: 'bbl', delta: d(outputs.cwp, BASE_OUT.cwp), c: CHART.water, invert: true, icon: <Droplet size={14} />, tip: 'CWP — cumulative water (condensate + formation water) produced. Lower is cheaper to handle.' },
-    { k: 'Oil cut', v: outputs.oilCut.toFixed(1), u: '%', delta: d(outputs.oilCut, BASE_OUT.oilCut), c: CHART.xg, icon: <Scale size={14} />, tip: 'Share of produced liquid that is oil: COP / (COP + CWP). Not the same as recovery factor (which needs OOIP).' },
-    { k: 'Water–oil ratio', v: outputs.wor.toFixed(2), u: 'bbl/bbl', delta: d(outputs.wor, BASE_OUT.wor), c: CHART.dpfa, invert: true, icon: <Scale size={14} />, tip: 'Barrels of water lifted per barrel of oil — a key cost driver for surface facilities.' },
-    { k: 'Heat injection', v: outputs.heatMMBtuD.toFixed(1), u: 'MMBtu/d', delta: d(outputs.heatMMBtuD, BASE_OUT.heatMMBtuD), c: CHART.steam, invert: true, icon: <Flame size={14} />, tip: 'Derived: rate × 350 lb/bbl × (sensible + quality × latent heat) above a 55 °C reservoir. Proxy for fuel cost and CO₂.' },
-    { k: 'Energy intensity', v: outputs.heatPerOil.toFixed(2), u: 'per 10³ bbl', delta: d(outputs.heatPerOil, BASE_OUT.heatPerOil), c: '#f5c06a', invert: true, icon: <Zap size={14} />, tip: 'Heat rate per unit cumulative oil. Lower = more oil per unit of fuel burned. The thesis’ core economic argument.' },
+    { k: 'Field oil total', v: outputs.fotp.toFixed(2), u: 'million STB', delta: d(outputs.fotp, BASE_OUT.fotp), c: CHART.oil, tip: 'FOTP: field oil total production predicted by the random forest trained on the 200 Eclipse runs.' },
+    { k: 'vs ensemble mean', v: (outputs.fotp - COP_RANGE.mean >= 0 ? '+' : '') + (outputs.fotp - COP_RANGE.mean).toFixed(2), u: 'million STB', delta: 0, c: CHART.xg, tip: 'Difference from the mean FOTP of the 200 runs (3.70 million STB).' },
+    { k: 'Heat injection', v: outputs.heatMMBtuD.toFixed(0), u: 'MMBtu/d', delta: d(outputs.heatMMBtuD, BASE_OUT.heatMMBtuD), c: CHART.steam, invert: true, tip: 'Derived, not simulated: injection rate × 350 lb/bbl × the heat to warm water from an assumed 55 °C to 80 °C. No latent heat, because the injectant stays liquid.' },
+    { k: 'Energy intensity', v: outputs.heatPerOil.toFixed(0), u: 'MMBtu/d per MMSTB', delta: d(outputs.heatPerOil, BASE_OUT.heatPerOil), c: '#f5c06a', invert: true, tip: 'Derived heat rate per million STB of FOTP. Lower means more oil per unit of fuel.' },
   ]
   const pos = outputs.copNorm * 100
   const meanPos = ((COP_RANGE.mean - COP_RANGE.min) / (COP_RANGE.max - COP_RANGE.min)) * 100
@@ -351,7 +348,7 @@ function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimI
       <div className="panel p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="text-[13px] font-semibold text-white">Live proxy output</div>
-          <span className="text-[10.5px] text-[var(--ink-3)]">Δ vs base case</span>
+          <span className="text-[10.5px] text-[var(--ink-3)]">Δ vs mid-range mixture</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {cards.map(c => (
@@ -364,7 +361,7 @@ function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimI
               <motion.div key={c.v} initial={{ opacity: 0.4, y: -3 }} animate={{ opacity: 1, y: 0 }} className="num text-[20px] font-semibold text-white leading-tight">{c.v}</motion.div>
               <div className="flex items-center justify-between mt-0.5">
                 <span className="text-[10px] text-[var(--ink-3)]">{c.u}</span>
-                <Delta v={c.delta} invert={c.invert} />
+                {c.k !== 'vs ensemble mean' && <Delta v={c.delta} invert={c.invert} />}
               </div>
             </motion.div>
           ))}
@@ -373,28 +370,20 @@ function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimI
 
       <div className="panel p-4">
         <div className="flex items-center justify-between mb-2">
-          <div className="text-[12.5px] font-semibold text-white">Position in Eclipse ensemble</div>
-          <InfoTip side="bottom" width={240}>Where this prediction sits within the COP range observed across the 150 training runs. Predictions are clamped to that range.</InfoTip>
+          <div className="text-[12.5px] font-semibold text-white">Position in the Eclipse ensemble</div>
+          <InfoTip side="bottom" width={240}>Where this prediction sits within the FOTP range of the 200 runs. A random forest cannot predict outside that range, and the sliders stop at the sampled limits.</InfoTip>
         </div>
         <div className="relative h-3 rounded-full bg-gradient-to-r from-[#2a1a0a] via-[#8a5410] to-[#f5a524]">
           <div className="absolute top-[-3px] bottom-[-3px] w-px bg-white/50" style={{ left: `${meanPos}%` }} />
           <motion.div className="absolute top-1/2 w-4 h-4 -mt-2 -ml-2 rounded-full bg-white border-[3px] border-[var(--oil)] shadow-lg" animate={{ left: `${pos}%` }} transition={{ type: 'spring', stiffness: 200, damping: 24 }} />
         </div>
-        <div className="flex justify-between num text-[10px] text-[var(--ink-3)] mt-1.5"><span>min 2.72</span><span>mean 5.94</span><span>max 8.85</span></div>
-        <AnimatePresence>
-          {outputs.saturated && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex gap-2 text-[11.5px] text-[#ffc56a] bg-[#f5a524]/10 border border-[#f5a524]/30 rounded-lg p-2.5">
-              <AlertTriangle size={14} className="flex-none mt-0.5" />
-              <span>This combination pushes the response surface past the training range, so the output is held at the ensemble limit. Treat as extrapolation.</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <div className="flex justify-between num text-[10px] text-[var(--ink-3)] mt-1.5"><span>min {COP_RANGE.min}</span><span>mean {COP_RANGE.mean.toFixed(2)}</span><span>max {COP_RANGE.max}</span></div>
       </div>
 
       <div className="panel p-4">
         <div className="text-[12.5px] font-semibold text-white mb-2">Operating point</div>
         <div className="grid grid-cols-3 gap-2 text-center">
-          {[['SQ', inputs.steamQuality.toFixed(2), ''], ['T', inputs.temperature, '°C'], ['Q', inputs.injectionRate, 'bbl/d']].map(([k, v, u]) => (
+          {[['Rate', `${(inputs.injectionRate / 1000).toFixed(0)}k`, 'STB/d'], ['Alkali', inputs.alkaliConc, ''], ['Polymer', inputs.polymerConc, '']].map(([k, v, u]) => (
             <div key={k as string} className="rounded-lg bg-white/[0.025] border border-[var(--line)] py-2">
               <div className="text-[10px] text-[var(--ink-3)]">{k}</div>
               <div className="num text-[14px] text-white">{v}<span className="text-[10px] text-[var(--ink-3)] ml-0.5">{u}</span></div>
@@ -441,49 +430,37 @@ function Profile({ inputs, outputs, time }: { inputs: SimInputs; outputs: SimOut
     <div>
       <div className="flex flex-wrap gap-4 text-[11.5px] text-[var(--ink-2)] mb-2">
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-[2px]" style={{ background: CHART.oil }} />Cumulative oil</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-3 h-[2px]" style={{ background: CHART.water }} />Cumulative water</span>
-        <span className="text-[var(--ink-3)]">×10³ bbl · year-10 values equal the proxy totals</span>
+        <span className="text-[var(--ink-3)]">million STB · the end value equals the proxy FOTP</span>
       </div>
       <div className="h-[260px]">
         <ResponsiveContainer>
-          <LineChart data={data} margin={{ top: 8, right: 56, bottom: 18, left: 0 }}>
+          <LineChart data={data} margin={{ top: 8, right: 40, bottom: 18, left: 0 }}>
             <CartesianGrid stroke="rgba(148,170,210,0.08)" vertical={false} />
-            <XAxis dataKey="year" type="number" domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" label={{ value: 'Year', position: 'bottom', offset: 2, fill: '#6b7890', fontSize: 11 }} />
+            <XAxis dataKey="year" type="number" domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" label={{ value: 'Progress through the simulated period (%)', position: 'bottom', offset: 2, fill: '#6b7890', fontSize: 11 }} />
             <YAxis tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" width={36} />
             <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
               <div className="glass rounded-xl p-3 text-[12px] min-w-[170px]">
-                <div className="text-white font-medium mb-1">Year {Number(label).toFixed(1)}</div>
-                <div className="flex justify-between gap-4 text-[var(--ink-2)]"><span>Oil</span><b className="num text-white">{(payload[0].payload as any).oil.toFixed(2)}</b></div>
-                <div className="flex justify-between gap-4 text-[var(--ink-2)]"><span>Water</span><b className="num text-white">{(payload[0].payload as any).water.toFixed(2)}</b></div>
-                <div className="flex justify-between gap-4 text-[var(--ink-2)]"><span>Water cut</span><b className="num text-white">{(payload[0].payload as any).waterCut}%</b></div>
+                <div className="text-white font-medium mb-1">{Number(label).toFixed(0)} % of the period</div>
+                <div className="flex justify-between gap-4 text-[var(--ink-2)]"><span>Cumulative oil</span><b className="num text-white">{(payload[0].payload as any).oil.toFixed(2)}</b></div>
               </div>
             ) : null} />
             <ReferenceLine x={time * PROJECT_YEARS} stroke="#f5a524" strokeDasharray="3 3" strokeOpacity={0.7} />
-            <Line type="monotone" dataKey="oil" stroke={CHART.oil} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#0a1120', strokeWidth: 2 }} isAnimationActive={false}>
-              <LabelList dataKey="oil" content={(p: any) => p.index === data.length - 1 ? <text x={p.x + 6} y={p.y + 4} fill="#a9b4c8" fontSize={11}>Oil</text> : null} />
-            </Line>
-            <Line type="monotone" dataKey="water" stroke={CHART.water} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#0a1120', strokeWidth: 2 }} isAnimationActive={false}>
-              <LabelList dataKey="water" content={(p: any) => p.index === data.length - 1 ? <text x={p.x + 6} y={p.y + 4} fill="#a9b4c8" fontSize={11}>Water</text> : null} />
-            </Line>
+            <Line type="monotone" dataKey="oil" stroke={CHART.oil} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#0a1120', strokeWidth: 2 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <Note>The proxy predicts end-of-project totals. The curve shape (exponential oil decline, delayed water breakthrough) is illustrative and scaled to hit those totals exactly; the dashed line tracks the 3D timeline.</Note>
+      <Note>The Eclipse runs record only the end-of-run field oil total. The curve shape is illustrative and scaled to hit that total exactly. The length of the simulated period was not recorded with the data, so progress is shown in percent.</Note>
     </div>
   )
 }
 
 function Tornado({ inputs }: { inputs: SimInputs }) {
-  const [target, setTarget] = useState<'cop' | 'cwp'>('cop')
-  const rows = useMemo(() => sensitivity(inputs, target), [inputs, target])
+  const rows = useMemo(() => sensitivity(inputs), [inputs])
   const max = Math.max(0.5, ...rows.map(r => Math.max(Math.abs(r.up), Math.abs(r.down))))
   const [hover, setHover] = useState<string | null>(null)
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="text-[12px] text-[var(--ink-2)]">Change in {target === 'cop' ? 'cumulative oil' : 'cumulative water'} when each input moves ±10 % of its range from the current point</div>
-        <Segmented size="sm" ariaLabel="Sensitivity target" value={target} onChange={setTarget} options={[{ value: 'cop', label: 'Oil (COP)' }, { value: 'cwp', label: 'Water (CWP)' }]} />
-      </div>
+      <div className="text-[12px] text-[var(--ink-2)] mb-3">Change in field oil total when each input moves ±10 % of its range from the current point</div>
       <div className="flex gap-4 text-[11px] text-[var(--ink-3)] mb-2 justify-center">
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: CHART.water }} />Input −10 %</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: CHART.oil }} />Input +10 %</span>
@@ -511,14 +488,14 @@ function Tornado({ inputs }: { inputs: SimInputs }) {
           )
         })}
       </div>
-      <div className="mt-3"><Note>Computed on the un-clamped response surface so the ranking stays informative near the ensemble limits. Injection rate (X5) dominating both oil and water, with injector location next, matches the random-forest feature ranking from the Eclipse study.</Note></div>
+      <div className="mt-3"><Note>A random forest responds in steps, so small moves can show no change. Across the whole ensemble, polymer concentration (0.32), injection rate (0.32) and alkali concentration (0.24) carried 87 % of the importance; each producer pressure about 3 %.</Note></div>
     </div>
   )
 }
 
 function ResponseMap({ inputs, onPick }: { inputs: SimInputs; onPick: (k: ParamKey, v: number) => void }) {
-  const [xKey, setX] = useState<ParamKey>('temperature')
-  const [yKey, setY] = useState<ParamKey>('steamQuality')
+  const [xKey, setX] = useState<ParamKey>('injectionRate')
+  const [yKey, setY] = useState<ParamKey>('polymerConc')
   const N = 24
   const cells = useMemo(() => responseGrid(inputs, xKey, yKey, N), [inputs, xKey, yKey])
   const px = PARAM_BY_KEY[xKey], py = PARAM_BY_KEY[yKey]
@@ -530,7 +507,7 @@ function ResponseMap({ inputs, onPick }: { inputs: SimInputs; onPick: (k: ParamK
     const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16)
     return `rgb(${[0, 1, 2].map(i => Math.round(h(ramp[a], i) + (h(ramp[b], i) - h(ramp[a], i)) * m)).join(',')})`
   }
-  const opts = PARAMS.filter(p => p.inProxy && !['bhpP2', 'bhpP3', 'bhpP4'].includes(p.key))
+  const opts = PARAMS.filter(p => !['bhpP2', 'bhpP3', 'bhpP4'].includes(p.key))
   const cx = ((inputs[xKey] - px.min) / (px.max - px.min)) * 100
   const cy = ((inputs[yKey] - py.min) / (py.max - py.min)) * 100
   return (
@@ -564,19 +541,19 @@ function ResponseMap({ inputs, onPick }: { inputs: SimInputs; onPick: (k: ParamK
           </select>
         </label>
         <div>
-          <div className="text-[var(--ink-3)] mb-1">Cumulative oil (×10³ bbl)</div>
+          <div className="text-[var(--ink-3)] mb-1">Field oil total (million STB)</div>
           <div className="h-2.5 rounded-full" style={{ background: `linear-gradient(90deg, ${ramp.join(',')})` }} />
-          <div className="flex justify-between num text-[10px] text-[var(--ink-3)] mt-1"><span>2.72</span><span>8.85</span></div>
+          <div className="flex justify-between num text-[10px] text-[var(--ink-3)] mt-1"><span>{COP_RANGE.min}</span><span>{COP_RANGE.max}</span></div>
         </div>
         <div className="rounded-xl bg-white/[0.03] border border-[var(--line)] p-3 min-h-[86px]">
           {hover ? (
             <>
               <div className="text-[var(--ink-3)] text-[11px]">{px.label}: <b className="num text-white">{hover.x.toFixed(px.step < 1 ? 2 : 0)}</b></div>
               <div className="text-[var(--ink-3)] text-[11px]">{py.label}: <b className="num text-white">{hover.y.toFixed(py.step < 1 ? 2 : 0)}</b></div>
-              <div className="text-[var(--ink-3)] text-[11px] mt-1">COP: <b className="num text-white text-[14px]">{hover.v.toFixed(2)}</b></div>
+              <div className="text-[var(--ink-3)] text-[11px] mt-1">FOTP: <b className="num text-white text-[14px]">{hover.v.toFixed(2)}</b> million STB</div>
               <div className="text-[10px] text-[var(--ink-3)] mt-1">Click to move the operating point here</div>
             </>
-          ) : <div className="text-[var(--ink-3)] text-[11.5px]">Hover the map to read COP; click to jump there. The ring marks the current operating point.</div>}
+          ) : <div className="text-[var(--ink-3)] text-[11.5px]">Hover the map to read FOTP; click to jump there. The ring marks the current operating point.</div>}
         </div>
       </div>
     </div>
@@ -585,24 +562,24 @@ function ResponseMap({ inputs, onPick }: { inputs: SimInputs; onPick: (k: ParamK
 
 function Compare({ inputs }: { inputs: SimInputs }) {
   const narrow = useIsNarrow()
-  const [metric, setMetric] = useState<'cop' | 'cwp' | 'oilCut' | 'heatPerOil'>('cop')
+  const [metric, setMetric] = useState<'fotp' | 'heatPerOil'>('fotp')
   const rows = useMemo(() => {
     const list = [{ name: 'Current', i: inputs, color: '#e8edf6' }, ...PRESETS.map((p, k) => ({ name: p.name, i: p.inputs as SimInputs, color: [CHART.oil, CHART.xg, CHART.water, CHART.steam][k] }))]
-    return list.map(r => { const o = simulate(r.i); return { name: r.name, color: r.color, cop: +(o.cop).toFixed(3), cwp: +o.cwp.toFixed(3), oilCut: +o.oilCut.toFixed(2), heatPerOil: +o.heatPerOil.toFixed(3) } })
+    return list.map(r => { const o = simulate(r.i); return { name: r.name, color: r.color, fotp: +o.fotp.toFixed(2), heatPerOil: +o.heatPerOil.toFixed(0) } })
   }, [inputs])
-  const meta = { cop: ['Cumulative oil', '×10³ bbl'], cwp: ['Cumulative water', '×10³ bbl'], oilCut: ['Oil cut', '%'], heatPerOil: ['Energy intensity', 'MMBtu/d per 10³ bbl'] }[metric]
+  const meta = { fotp: ['Field oil total', 'million STB'], heatPerOil: ['Energy intensity', 'MMBtu/d per million STB'] }[metric]
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="text-[12px] text-[var(--ink-2)]">{meta[0]} <span className="text-[var(--ink-3)]">({meta[1]})</span> across operating strategies</div>
-        <Segmented size="sm" ariaLabel="Comparison metric" value={metric} onChange={setMetric} options={[{ value: 'cop', label: 'Oil' }, { value: 'cwp', label: 'Water' }, { value: 'oilCut', label: 'Oil cut' }, { value: 'heatPerOil', label: 'Energy' }]} />
+        <div className="text-[12px] text-[var(--ink-2)]">{meta[0]} <span className="text-[var(--ink-3)]">({meta[1]})</span> across mixtures</div>
+        <Segmented size="sm" ariaLabel="Comparison metric" value={metric} onChange={setMetric} options={[{ value: 'fotp', label: 'Oil' }, { value: 'heatPerOil', label: 'Energy' }]} />
       </div>
       <div className="h-[250px]">
         <ResponsiveContainer>
           <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 60, bottom: 4, left: 8 }} barCategoryGap={8}>
             <CartesianGrid stroke="rgba(148,170,210,0.08)" horizontal={false} />
             <XAxis type="number" tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" />
-            <YAxis type="category" dataKey="name" width={narrow ? 100 : 140} tick={{ fill: '#a9b4c8', fontSize: narrow ? 10.5 : 12 }} stroke="rgba(148,170,210,0.2)" />
+            <YAxis type="category" dataKey="name" width={narrow ? 100 : 150} tick={{ fill: '#a9b4c8', fontSize: narrow ? 10.5 : 12 }} stroke="rgba(148,170,210,0.2)" />
             <Tooltip cursor={{ fill: 'rgba(255,255,255,0.03)' }} content={({ active, payload }) => active && payload?.[0] ? (
               <div className="glass rounded-xl p-3 text-[12px]"><div className="text-white font-medium">{(payload[0].payload as any).name}</div><div className="text-[var(--ink-2)]">{meta[0]}: <b className="num text-white">{payload[0].value as number}</b> {meta[1]}</div></div>
             ) : null} />
@@ -613,7 +590,7 @@ function Compare({ inputs }: { inputs: SimInputs }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <Note>In the Eclipse ensemble, steam quality and temperature moved cumulative oil far less than injection rate did, so &ldquo;High-energy steam&rdquo; recovers little more oil than the base case at a much higher heat bill. The Energy view shows the gap, the field-scale echo of the laboratory finding.</Note>
+      <Note>In the 200-run ensemble, the most dilute alkali–polymer mixtures gave the most oil, and oil rose with injection rate. Every run contained some of each chemical, so this is about how much to use, not whether to use it. All mixtures are injected at 80 °C, so the heat bill depends only on rate.</Note>
     </div>
   )
 }

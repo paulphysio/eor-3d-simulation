@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Spatial field for the 3D reservoir view.
-// The proxy predicts end-of-project totals only; this module distributes them
+// The proxy predicts field oil total production only; this module distributes it
 // in space and time with a simple, transparent front-advance model so the 3D
 // view is consistent with the proxy outputs. It is a visual interpretation,
 // not a finite-volume solution — the UI says so wherever it is shown.
@@ -13,14 +13,14 @@ export const NY = 10
 export const NZ = 3 // layers, 0 = top
 export const SOI = 0.71 // initial oil saturation (lab: OOIP / PV ≈ 9.9 / 13.92)
 export const SOR = 0.15 // field-scale residual oil (illustrative)
-export const PROJECT_YEARS = 10
+export const PROJECT_YEARS = 100 // progress through the simulated period, % (its length was not recorded)
 
 export type FieldProperty = 'so' | 'temp' | 'visc'
 
 export interface Cell {
   i: number; j: number; k: number
   so: number; temp: number; visc: number
-  zone: 'steam' | 'hot-water' | 'virgin'
+  zone: 'steam' | 'hot-water' | 'virgin' // displayed as: swept by the hot chemical, chemical front, unswept
 }
 
 // Deterministic heterogeneity so the field looks geological but never flickers.
@@ -33,18 +33,18 @@ export function permMultiplier(i: number, j: number, k: number) {
   return 0.8 + 0.3 * hash(i, j, k) + channel - k * 0.05
 }
 
-/** Steam-zone radius (grid cells) for a layer at normalised time t ∈ [0, 1]. */
+/** Radius (grid cells) of the zone swept by the hot chemical, for a layer at normalised time t ∈ [0, 1]. */
 export function steamRadius(inputs: SimInputs, out: SimOutputs, t: number, k: number) {
-  const drive = 0.45 * out.copNorm + 0.3 * inputs.steamQuality + 0.25 * (inputs.injectionRate / 800)
-  const override = [1.18, 1.0, 0.72][k] // gravity override: steam rides the top of the sand
-  return (1.0 + 5.4 * drive) * Math.sqrt(Math.max(0, t)) * override
+  const drive = 0.6 * out.copNorm + 0.4 * ((inputs.injectionRate - 10000) / 90000)
+  const layer = [1.06, 1.0, 0.9][k] // a viscous polymer front is stable, so layers sweep almost evenly
+  return (1.0 + 5.4 * drive) * Math.sqrt(Math.max(0, t)) * layer
 }
 
 export function computeField(inputs: SimInputs, out: SimOutputs, t: number): Cell[] {
   const ci = inputs.injI, cj = inputs.injJ
   const prods = producerCells(inputs)
   const avgBhp = (inputs.bhpP1 + inputs.bhpP2 + inputs.bhpP3 + inputs.bhpP4) / 4
-  const pull = 0.25 * (1 - (avgBhp - 500) / 3500) // drawdown stretches the front toward producers
+  const pull = 0.25 * (1 - (avgBhp - 1000) / 2250) // drawdown stretches the front toward producers
   const cells: Cell[] = []
   for (let k = 0; k < NZ; k++) {
     const rs = steamRadius(inputs, out, t, k)
@@ -85,29 +85,17 @@ export function computeField(inputs: SimInputs, out: SimOutputs, t: number): Cel
 }
 
 /**
- * Illustrative production profile: cumulative curves shaped by a decline
- * constant and water breakthrough, scaled so the year-10 value equals the
- * proxy's cumulative prediction exactly.
+ * Illustrative cumulative-oil profile: an exponential decline shape scaled so the
+ * end value equals the proxy's FOTP prediction exactly. Only the end value comes
+ * from the simulations.
  */
 export function productionProfile(inputs: SimInputs, out: SimOutputs, n = 41) {
-  const k = 1.6 + 2.2 * (inputs.injectionRate / 800)
-  const bt = 0.12 + 0.25 * (1 - inputs.injectionRate / 800) // breakthrough fraction of life
+  const k = 1.6 + 2.2 * ((inputs.injectionRate - 10000) / 90000)
   const oilShape = (t: number) => (1 - Math.exp(-k * t)) / (1 - Math.exp(-k))
-  const watShape = (t: number) => (t <= bt ? 0.12 * (t / bt) ** 2 : 0.12 + 0.88 * ((t - bt) / (1 - bt)) ** 1.25)
   const rows = []
   for (let s = 0; s < n; s++) {
     const t = s / (n - 1)
-    const t2 = Math.min(1, t + 1 / (n - 1))
-    const oil = out.cop * oilShape(t)
-    const water = out.cwp * watShape(t)
-    const dOil = out.cop * (oilShape(t2) - oilShape(t)) + 1e-9
-    const dWat = out.cwp * (watShape(t2) - watShape(t))
-    rows.push({
-      year: +(t * PROJECT_YEARS).toFixed(2),
-      oil: +oil.toFixed(3),
-      water: +water.toFixed(3),
-      waterCut: +((dWat / (dOil + dWat)) * 100).toFixed(1),
-    })
+    rows.push({ year: +(t * PROJECT_YEARS).toFixed(1), oil: +(out.fotp * oilShape(t)).toFixed(3) })
   }
   return rows
 }
@@ -118,7 +106,7 @@ const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.s
 
 export const RAMPS: Record<FieldProperty, { stops: string[]; label: string; unit: string; min: number; max: number; log?: boolean; lowLabel: string; highLabel: string }> = {
   so: { stops: ['#1d5fb8', '#2f9fd0', '#8fb8a0', '#d9a441', '#b8650c', '#5a2a06'], label: 'Oil saturation', unit: 'So', min: SOR, max: SOI, lowLabel: 'Swept', highLabel: 'Oil-rich' },
-  temp: { stops: ['#1a1036', '#4a1c6b', '#962f6e', '#e8553a', '#f99a3a', '#fde58a'], label: 'Temperature', unit: '°C', min: RESERVOIR_TEMP_C, max: 120, lowLabel: 'Reservoir', highLabel: 'Steam' },
+  temp: { stops: ['#1a1036', '#4a1c6b', '#962f6e', '#e8553a', '#f99a3a', '#fde58a'], label: 'Temperature', unit: '°C', min: RESERVOIR_TEMP_C, max: 80, lowLabel: 'Reservoir', highLabel: 'Injectant' },
   visc: { stops: ['#fde58a', '#7fd17a', '#22a28a', '#2a6f97', '#363a7a', '#1e1235'], label: 'Oil viscosity', unit: 'cP', min: 5, max: 120, log: true, lowLabel: 'Mobile', highLabel: 'Viscous' },
 }
 

@@ -73,7 +73,7 @@ export default function Overview() {
               { v: CRUDE.api, d: 2, s: '°API', l: 'Niger Delta crude sample', c: CHART.oil },
               { v: CRUDE.viscosityCp, d: 0, s: ' cP', l: `at 29 °C → ≈${mu80.toFixed(0)} cP at 80 °C`, c: CHART.steam },
               { v: heatRatio, d: 1, s: '×', l: 'less heat than steam / kg', c: CHART.water },
-              { v: 150, d: 0, s: '', l: 'Eclipse runs behind the proxy', c: CHART.dpfa },
+              { v: 200, d: 0, s: '', l: 'Eclipse runs behind the proxy', c: CHART.dpfa },
             ].map((k, i) => (
               <div key={i} className="glass rounded-2xl px-4 py-3">
                 <div className="font-display text-[24px] md:text-[30px] font-semibold text-white leading-none">
@@ -96,7 +96,7 @@ export default function Overview() {
             { i: <Droplets size={20} />, c: CHART.oil, t: 'The problem', d: '16.8 °API crude, 438 cP at 29 °C. Too viscous for waterflooding; steam works but burns fuel and money.' },
             { i: <Beaker size={20} />, c: CHART.xg, t: 'The idea', d: 'Heat locally sourced chemicals — palm-frond-ash alkali (DPFA) and xanthan-gum polymer — to 50 °C and 80 °C before injection.' },
             { i: <FlaskConical size={20} />, c: CHART.steam, t: 'The evidence', d: 'Seven tertiary core floods. Hot xanthan at 80 °C recovered 97.9 % of OOIP — on par with 120 °C steam (98.0 %).' },
-            { i: <Cpu size={20} />, c: CHART.dpfa, t: 'The tool', d: 'Lab data calibrated an Eclipse thermal model; 150 runs trained a proxy that now drives this real-time 3D simulator.' },
+            { i: <Cpu size={20} />, c: CHART.dpfa, t: 'The tool', d: 'The best lab condition, a hot alkali–polymer flood at 80 °C, was simulated 200 times in Eclipse; a random forest trained on those runs drives this real-time 3D simulator.' },
           ].map((s, k) => (
             <Reveal key={k} delay={k * 0.08}>
               <div className="panel panel-hover p-6 h-full relative overflow-hidden">
@@ -165,9 +165,9 @@ export default function Overview() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[
               { i: <FlaskConical size={20} />, t: 'Core flooding', d: '7 floods · 4 injectants · 50–120 °C', go: 'laboratory' },
-              { i: <Layers size={20} />, t: 'Eclipse thermal model', d: 'Five-spot steam flood of a Niger Delta heavy-oil reservoir', go: 'model' },
-              { i: <Box size={20} />, t: '150-run ensemble', d: '17 inputs: BHPs, rate, quality, temperature, well grid', go: 'model' },
-              { i: <Cpu size={20} />, t: 'ML proxy', d: 'Surrogate predicts COP & CWP in microseconds', go: 'model' },
+              { i: <Layers size={20} />, t: 'Eclipse model', d: 'Hot alkali–polymer flood at 80 °C: one injector, four producers', go: 'model' },
+              { i: <Box size={20} />, t: '200-run ensemble', d: '7 inputs: four producer BHPs, injection rate, alkali and polymer concentration', go: 'model' },
+              { i: <Cpu size={20} />, t: 'ML proxy', d: 'Random forest predicts field oil total (cross-validated R² 0.84)', go: 'model' },
               { i: <LineIcon size={20} />, t: '3D simulator', d: 'Real-time what-if, sensitivity & optimisation', go: 'simulator' },
             ].map((s, k) => (
               <Reveal key={k} delay={k * 0.08}>

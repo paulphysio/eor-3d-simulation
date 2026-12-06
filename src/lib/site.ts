@@ -27,7 +27,7 @@ export const SITE = {
   publication: 'https://www.researchgate.net/publication/410889149',
   keywords: [
     'enhanced oil recovery', 'EOR', 'heavy oil recovery', 'Niger Delta', 'Nigeria heavy oil',
-    'thermal-chemical EOR', 'hot chemical flooding', 'hybrid EOR', 'steam flooding', 'steam flood simulator',
+    'thermal-chemical EOR', 'hot chemical flooding', 'hybrid EOR', 'steam flooding', 'alkali-polymer flooding', 'reservoir simulator',
     'xanthan gum polymer flooding', 'palm frond ash alkali', 'alkali polymer flooding', 'core flooding experiment',
     'reservoir simulation', 'Eclipse simulation', 'proxy model', 'machine learning reservoir proxy', 'surrogate model',
     '3D reservoir visualisation', 'petroleum engineering', 'mobility ratio', 'capillary number', 'oil viscosity temperature',
