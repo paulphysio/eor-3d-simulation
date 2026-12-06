@@ -348,7 +348,7 @@ function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimI
       <div className="panel p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="text-[13px] font-semibold text-white">Live proxy output</div>
-          <span className="text-[10.5px] text-[var(--ink-3)]">Δ vs mid-range mixture</span>
+          <span className="text-[10.5px] text-[var(--ink-3)]">Δ vs mid-range concentration</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {cards.map(c => (
@@ -590,7 +590,7 @@ function Compare({ inputs }: { inputs: SimInputs }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <Note>In the 200-run ensemble, the most dilute alkali–polymer mixtures gave the most oil, and oil rose with injection rate. Every run contained some of each chemical, so this is about how much to use, not whether to use it. All mixtures are injected at 80 °C, so the heat bill depends only on rate.</Note>
+      <Note>In the 200-run ensemble, the lowest alkali and polymer concentrations gave the most oil, and oil rose with injection rate. Every run contained some of each chemical, so this is about how much to use, not whether to use it. All mixtures are injected at 80 °C, so the heat bill depends only on rate.</Note>
     </div>
   )
 }

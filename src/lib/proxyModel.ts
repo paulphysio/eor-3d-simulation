@@ -78,14 +78,14 @@ export const DEFAULT_PARAMS: SimInputs = {
   bhpP1: 2150, bhpP2: 2150, bhpP3: 2150, bhpP4: 2150, ...FIXED,
 }
 export const OPTIMAL_PARAMS: SimInputs = { ...DEFAULT_PARAMS, injectionRate: 100000, alkaliConc: 5, polymerConc: 5 }
-const DILUTE: SimInputs = { ...DEFAULT_PARAMS, alkaliConc: 10, polymerConc: 10 }
+const LOW_CONC: SimInputs = { ...DEFAULT_PARAMS, alkaliConc: 10, polymerConc: 10 }
 const CONCENTRATED: SimInputs = { ...DEFAULT_PARAMS, alkaliConc: 90, polymerConc: 90 }
 
 export const PRESETS = [
-  { id: 'base', name: 'Mid-range mixture', tag: '55k STB/d · 50 / 50', inputs: DEFAULT_PARAMS, blurb: 'Every input at the middle of the ensemble range.' },
-  { id: 'dilute', name: 'Dilute mixture', tag: '55k STB/d · 10 / 10', inputs: DILUTE, blurb: 'Same rate, low alkali and polymer concentration.' },
-  { id: 'opt', name: 'High rate, dilute', tag: '100k STB/d · 5 / 5', inputs: OPTIMAL_PARAMS, blurb: 'Highest rate with the most dilute mixture: the direction the ensemble favoured.' },
-  { id: 'conc', name: 'Concentrated mixture', tag: '55k STB/d · 90 / 90', inputs: CONCENTRATED, blurb: 'Same rate, high alkali and polymer concentration.' },
+  { id: 'base', name: 'Mid-range concentration', tag: '55k STB/d · 50 / 50', inputs: DEFAULT_PARAMS, blurb: 'Every input at the middle of the ensemble range.' },
+  { id: 'low', name: 'Low concentration', tag: '55k STB/d · 10 / 10', inputs: LOW_CONC, blurb: 'Same rate, low alkali and polymer concentration.' },
+  { id: 'opt', name: 'High rate, low concentration', tag: '100k STB/d · 5 / 5', inputs: OPTIMAL_PARAMS, blurb: 'Highest rate with the lowest alkali and polymer concentrations: the direction the ensemble favoured.' },
+  { id: 'conc', name: 'High concentration', tag: '55k STB/d · 90 / 90', inputs: CONCENTRATED, blurb: 'Same rate, high alkali and polymer concentration.' },
 ] as const
 
 // ── Validation ───────────────────────────────────────────────────────────────

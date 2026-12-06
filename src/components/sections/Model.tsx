@@ -57,7 +57,7 @@ export default function Model() {
               </div>
               <div className="rounded-xl p-4 bg-white/[0.02] border border-[var(--line)]">
                 <div className="text-white font-medium mb-1">What the ensemble shows</div>
-                Oil rises with injection rate (2.4 → 4.6 million STB) and falls as alkali or polymer concentration rises; the most dilute mixtures sampled gave the most oil.
+                Oil rises with injection rate (2.4 → 4.6 million STB) and falls as alkali or polymer concentration rises; within the range simulated, lower concentrations gave more oil.
               </div>
             </div>
             <p className="mt-4 text-[12px] leading-relaxed text-[var(--ink-3)]">
