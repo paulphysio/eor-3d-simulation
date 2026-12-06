@@ -13,7 +13,7 @@ export const NY = 10
 export const NZ = 3 // layers, 0 = top
 export const SOI = 0.71 // initial oil saturation (lab: OOIP / PV ≈ 9.9 / 13.92)
 export const SOR = 0.15 // field-scale residual oil (illustrative)
-export const PROJECT_YEARS = 100 // progress through the simulated period, % (its length was not recorded)
+export const PROJECT_YEARS = 10 // simulated period of each Eclipse run (confirmed by Engr. Odo)
 
 export type FieldProperty = 'so' | 'temp' | 'visc'
 

@@ -95,7 +95,7 @@ export default function Simulator() {
       ...PARAMS.map(p => `# ${p.x} ${p.label},${inputs[p.key]}${p.unit ? ' ' + p.unit : ' (simulator units)'}`),
       `# FOTP (million STB),${outputs.fotp.toFixed(3)}`,
       `# Heat to raise injectant to 80 °C (MMBtu/d, derived),${outputs.heatMMBtuD.toFixed(1)}`,
-      'progress_pct,cum_oil_million_stb (illustrative profile; only the end value is from the proxy)',
+      'year,cum_oil_million_stb (illustrative profile; only the end value is from the proxy)',
       ...prof.map(r => `${r.year},${r.oil}`),
     ]
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' })
@@ -199,8 +199,8 @@ export default function Simulator() {
               <button onClick={() => { setTime(0); setPlaying(false) }} aria-label="Rewind" className="focus-ring w-8 h-8 flex-none rounded-lg grid place-items-center text-[var(--ink-2)] hover:text-white hover:bg-white/5"><RotateCcw size={14} /></button>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between text-[11px] mb-0.5">
-                  <span className="text-[var(--ink-3)]">Injection progress</span>
-                  <span className="num text-white">{year.toFixed(0)}<span className="text-[var(--ink-3)]"> %</span></span>
+                  <span className="text-[var(--ink-3)]">Injection time</span>
+                  <span className="num text-white">Year {year.toFixed(1)} <span className="text-[var(--ink-3)]">/ {PROJECT_YEARS}</span></span>
                 </div>
                 <input type="range" className="rng" aria-label="Simulation time" min={0} max={1} step={0.001} value={time} onChange={e => { setTime(parseFloat(e.target.value)); setPlaying(false) }}
                   style={{ ['--c' as string]: '#f5a524', ['--track' as string]: `linear-gradient(90deg, #ff6a3a, #f5a524 ${time * 100}%, rgba(148,170,210,0.14) ${time * 100}%)` }} />
@@ -268,7 +268,7 @@ function Controls({ inputs, change, setInputs }: { inputs: SimInputs; change: (k
 
   const groups: { id: 'injection' | 'chemistry' | 'producers'; title: string; icon: JSX.Element; note: string }[] = [
     { id: 'injection', title: 'Injection', icon: <Flame size={14} />, note: 'Hot chemical solution at 80 °C into INJ-1' },
-    { id: 'chemistry', title: 'Chemical mixture', icon: <Droplet size={14} />, note: 'Simulator input units, 1–100' },
+    { id: 'chemistry', title: 'Chemical mixture', icon: <Droplet size={14} />, note: 'Concentration in the injected solution, 1–100 %' },
     { id: 'producers', title: 'Producers', icon: <Gauge size={14} />, note: 'Bottom-hole pressure controls drawdown' },
   ]
 
@@ -336,7 +336,7 @@ function Delta({ v, invert = false }: { v: number; invert?: boolean }) {
 function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimInputs; onExport: () => void }) {
   const d = (a: number, b: number) => ((a - b) / b) * 100
   const cards = [
-    { k: 'Field oil total', v: outputs.fotp.toFixed(2), u: 'million STB', delta: d(outputs.fotp, BASE_OUT.fotp), c: CHART.oil, tip: 'FOTP: field oil total production predicted by the random forest trained on the 200 Eclipse runs.' },
+    { k: 'Field oil total', v: outputs.fotp.toFixed(2), u: 'million STB', delta: d(outputs.fotp, BASE_OUT.fotp), c: CHART.oil, tip: 'FOTP: field oil total production after 10 years, predicted by the random forest trained on the 200 Eclipse runs.' },
     { k: 'vs ensemble mean', v: (outputs.fotp - COP_RANGE.mean >= 0 ? '+' : '') + (outputs.fotp - COP_RANGE.mean).toFixed(2), u: 'million STB', delta: 0, c: CHART.xg, tip: 'Difference from the mean FOTP of the 200 runs (3.70 million STB).' },
     { k: 'Heat injection', v: outputs.heatMMBtuD.toFixed(0), u: 'MMBtu/d', delta: d(outputs.heatMMBtuD, BASE_OUT.heatMMBtuD), c: CHART.steam, invert: true, tip: 'Derived, not simulated: injection rate × 350 lb/bbl × the heat to warm water from an assumed 55 °C to 80 °C. No latent heat, because the injectant stays liquid.' },
     { k: 'Energy intensity', v: outputs.heatPerOil.toFixed(0), u: 'MMBtu/d per MMSTB', delta: d(outputs.heatPerOil, BASE_OUT.heatPerOil), c: '#f5c06a', invert: true, tip: 'Derived heat rate per million STB of FOTP. Lower means more oil per unit of fuel.' },
@@ -383,7 +383,7 @@ function Kpis({ outputs, inputs, onExport }: { outputs: SimOutputs; inputs: SimI
       <div className="panel p-4">
         <div className="text-[12.5px] font-semibold text-white mb-2">Operating point</div>
         <div className="grid grid-cols-3 gap-2 text-center">
-          {[['Rate', `${(inputs.injectionRate / 1000).toFixed(0)}k`, 'STB/d'], ['Alkali', inputs.alkaliConc, ''], ['Polymer', inputs.polymerConc, '']].map(([k, v, u]) => (
+          {[['Rate', `${(inputs.injectionRate / 1000).toFixed(0)}k`, 'STB/d'], ['Alkali', inputs.alkaliConc, '%'], ['Polymer', inputs.polymerConc, '%']].map(([k, v, u]) => (
             <div key={k as string} className="rounded-lg bg-white/[0.025] border border-[var(--line)] py-2">
               <div className="text-[10px] text-[var(--ink-3)]">{k}</div>
               <div className="num text-[14px] text-white">{v}<span className="text-[10px] text-[var(--ink-3)] ml-0.5">{u}</span></div>
@@ -430,17 +430,17 @@ function Profile({ inputs, outputs, time }: { inputs: SimInputs; outputs: SimOut
     <div>
       <div className="flex flex-wrap gap-4 text-[11.5px] text-[var(--ink-2)] mb-2">
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-[2px]" style={{ background: CHART.oil }} />Cumulative oil</span>
-        <span className="text-[var(--ink-3)]">million STB · the end value equals the proxy FOTP</span>
+        <span className="text-[var(--ink-3)]">million STB · the year-10 value equals the proxy FOTP</span>
       </div>
       <div className="h-[260px]">
         <ResponsiveContainer>
           <LineChart data={data} margin={{ top: 8, right: 40, bottom: 18, left: 0 }}>
             <CartesianGrid stroke="rgba(148,170,210,0.08)" vertical={false} />
-            <XAxis dataKey="year" type="number" domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" label={{ value: 'Progress through the simulated period (%)', position: 'bottom', offset: 2, fill: '#6b7890', fontSize: 11 }} />
+            <XAxis dataKey="year" type="number" domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" label={{ value: 'Year', position: 'bottom', offset: 2, fill: '#6b7890', fontSize: 11 }} />
             <YAxis tick={{ fill: '#6b7890', fontSize: 11 }} stroke="rgba(148,170,210,0.2)" width={36} />
             <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
               <div className="glass rounded-xl p-3 text-[12px] min-w-[170px]">
-                <div className="text-white font-medium mb-1">{Number(label).toFixed(0)} % of the period</div>
+                <div className="text-white font-medium mb-1">Year {Number(label).toFixed(1)}</div>
                 <div className="flex justify-between gap-4 text-[var(--ink-2)]"><span>Cumulative oil</span><b className="num text-white">{(payload[0].payload as any).oil.toFixed(2)}</b></div>
               </div>
             ) : null} />
@@ -449,7 +449,7 @@ function Profile({ inputs, outputs, time }: { inputs: SimInputs; outputs: SimOut
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <Note>The Eclipse runs record only the end-of-run field oil total. The curve shape is illustrative and scaled to hit that total exactly. The length of the simulated period was not recorded with the data, so progress is shown in percent.</Note>
+      <Note>The Eclipse runs record only the end-of-run field oil total. The curve shape is illustrative and scaled to hit that total exactly. Each run covered 10 years; the dashed line tracks the 3D timeline.</Note>
     </div>
   )
 }

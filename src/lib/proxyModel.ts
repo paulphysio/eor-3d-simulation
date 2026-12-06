@@ -4,12 +4,12 @@
 //   Inputs  X1–X4 producer bottom-hole pressures (1000–3250 psi), X5 water
 //           injection rate (10,000–100,000 STB/day), X6 surfactant concentration
 //           (the palm-frond-ash alkali), X7 polymer concentration (xanthan gum),
-//           both 1–100 in the simulator's input units. Temperature fixed at 80 °C.
+//           both 1–100 %. Temperature fixed at 80 °C. Each run covers 10 years.
 //   Output  FOTP, field oil total production: 0.68–5.89 million STB (mean 3.70).
 // Model: random forest (100 trees, 3 inputs per split, min leaf 4) trained on all
 // 200 runs; five-fold cross-validated R² = 0.84. Exported to chemForest.json.
-// Not recorded with the data (so not shown as fact on the site): the units of the
-// concentrations, the grid size and the simulated period.
+// Units (%) and the 10-year period confirmed by Engr. Odo. The grid size was not
+// recorded, so it is not shown as fact on the site.
 // ─────────────────────────────────────────────────────────────────────────────
 import { heatInjectionMMBtuD } from './physics'
 import FOREST from './chemForest.json'
@@ -54,10 +54,10 @@ export interface ParamMeta {
 export const PARAMS: ParamMeta[] = [
   { key: 'injectionRate', x: 'X5', label: 'Water injection rate', unit: 'STB/d', min: 10000, max: 100000, step: 1000, group: 'injection',
     help: 'Rate of the heated alkali–polymer solution into INJ-1. In the 200-run ensemble, cumulative oil rose with rate (correlation 0.55).' },
-  { key: 'alkaliConc', x: 'X6', label: 'Alkali concentration', unit: '', min: 1, max: 100, step: 1, group: 'chemistry',
-    help: 'Palm-frond-ash alkali, modelled with Eclipse’s surfactant option because the soap it forms in the crude acts as a surfactant. Simulator input units (1–100). Oil fell sharply between about 20 and 30.' },
-  { key: 'polymerConc', x: 'X7', label: 'Polymer concentration', unit: '', min: 1, max: 100, step: 1, group: 'chemistry',
-    help: 'Xanthan gum, modelled with Eclipse’s polymer option. Simulator input units (1–100). Oil fell gradually between about 15 and 60.' },
+  { key: 'alkaliConc', x: 'X6', label: 'Alkali concentration', unit: '%', min: 1, max: 100, step: 1, group: 'chemistry',
+    help: 'Palm-frond-ash alkali, modelled with Eclipse’s surfactant option because the soap it forms in the crude acts as a surfactant. Range 1–100 %. Oil fell sharply between about 20 % and 30 %.' },
+  { key: 'polymerConc', x: 'X7', label: 'Polymer concentration', unit: '%', min: 1, max: 100, step: 1, group: 'chemistry',
+    help: 'Xanthan gum, modelled with Eclipse’s polymer option. Range 1–100 %. Oil fell gradually between about 15 % and 60 %.' },
   { key: 'bhpP1', x: 'X1', label: 'Producer 1 BHP', unit: 'psi', min: 1000, max: 3250, step: 50, group: 'producers',
     help: 'Flowing bottom-hole pressure. Each producer pressure had only about 3 % of the influence in the ensemble.' },
   { key: 'bhpP2', x: 'X2', label: 'Producer 2 BHP', unit: 'psi', min: 1000, max: 3250, step: 50, group: 'producers', help: 'Flowing bottom-hole pressure of producer 2.' },

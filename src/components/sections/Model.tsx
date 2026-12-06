@@ -8,8 +8,8 @@ import { TEAM, NIGER_DELTA_FIELDS } from '../../lib/labData'
 const X_TABLE = [
   ['X1–X4', 'Producer bottom-hole pressures', '1000 – 3250 psi', '−0.15 to 0.07', '≈ 0.03 each'],
   ['X5', 'Water injection rate', '10,000 – 100,000 STB/d', '0.55', '0.32'],
-  ['X6', 'Alkali concentration (surfactant option)', '1 – 100 *', '−0.34', '0.24'],
-  ['X7', 'Polymer concentration', '1 – 100 *', '−0.48', '0.32'],
+  ['X6', 'Alkali concentration (surfactant option)', '1 – 100 %', '−0.34', '0.24'],
+  ['X7', 'Polymer concentration', '1 – 100 %', '−0.48', '0.32'],
 ] as const
 
 const CITATION = `Madu, P. O., Chimezie, M., Onodu, F., Mmadu, D., & Eyinnaya, P. (2024). Enhancing heavy oil recovery in the Niger Delta through thermal-chemical methods: An experimental approach [B.Eng thesis, Federal University of Technology, Owerri]. Supervisor: Engr. J. E. Odo.`
@@ -49,11 +49,11 @@ export default function Model() {
                 ))}
               </tbody>
             </table>
-            <div className="mt-2 text-[11px] text-[var(--ink-3)]">* In the simulator&apos;s input units; the physical units were not recorded with the data. Correlation is with FOTP; importance is each input&apos;s share of the forest&apos;s variance reduction.</div>
+            <div className="mt-2 text-[11px] text-[var(--ink-3)]">Correlation is with FOTP; importance is each input&apos;s share of the forest&apos;s variance reduction.</div>
             <div className="mt-5 grid sm:grid-cols-2 gap-3 text-[12.5px] leading-relaxed text-[var(--ink-2)]">
               <div className="rounded-xl p-4 bg-white/[0.02] border border-[var(--line)]">
                 <div className="text-white font-medium mb-1">Response statistics</div>
-                FOTP: mean 3.70, range 0.68–5.89 million STB across the 200 runs
+                FOTP after 10 years: mean 3.70, range 0.68–5.89 million STB across the 200 runs
               </div>
               <div className="rounded-xl p-4 bg-white/[0.02] border border-[var(--line)]">
                 <div className="text-white font-medium mb-1">What the ensemble shows</div>
@@ -73,7 +73,7 @@ export default function Model() {
               {[
                 'All seven laboratory floods used one plug (pore volume 13.92 cm³) with a single run per condition. There are no repeats, so no error bars yet.',
                 'The simulations vary operating inputs only, at one temperature (80 °C) and with fixed rock properties. Temperature effects are shown at lab scale only.',
-                'The concentration units, grid size and simulated period were not recorded with the ensemble data, so the site does not state them.',
+                'The grid size of the Eclipse model was not recorded with the ensemble data, so the 3D grid is for display only.',
                 'A random forest cannot predict outside the 0.68–5.89 million STB range it was trained on, and it responds in steps. Treat outputs as screening estimates.',
                 'Only end-of-run FOTP was simulated. The 3D saturation and temperature fields and the time profile are illustrative interpretations of that total.',
                 'Interfacial tension and relative permeability were not measured, so mobility ratios assume equal end-points.',
