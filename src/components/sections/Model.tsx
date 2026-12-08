@@ -12,7 +12,7 @@ const X_TABLE = [
   ['X7', 'Polymer concentration', '1 – 100 %', '−0.48', '0.32'],
 ] as const
 
-const CITATION = `Madu, P. O., Chimezie, M., Onodu, F., Mmadu, D., & Eyinnaya, P. (2024). Enhancing heavy oil recovery in the Niger Delta through thermal-chemical methods: An experimental approach [B.Eng thesis, Federal University of Technology, Owerri]. Supervisor: Engr. J. E. Odo.`
+const CITATION = `Madu, P. O., Chimezie, M., Onodu, F., Mmadu, D., & Eyinnaya, P. (2024). Enhancing heavy oil recovery in the Niger Delta through thermal-chemical methods: An experimental approach [B.Eng thesis, Federal University of Technology, Owerri]. Supervisor: Dr. J. E. Odo.`
 
 export default function Model() {
   const [copied, setCopied] = useState(false)

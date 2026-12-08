@@ -22,7 +22,7 @@ export const SITE = {
     affiliation: 'Federal University of Technology, Owerri (FUTO)',
   },
   team: ['Chimezie Michael', 'Onodu Fidelia', 'Mmadu Daniel', 'Eyinnaya Pedro'],
-  supervisor: 'Engr. J. E. Odo',
+  supervisor: 'Dr. J. E. Odo',
   repo: 'https://github.com/paulphysio/niger-delta-eor-proxy-model',
   publication: 'https://www.researchgate.net/publication/410889149',
   keywords: [

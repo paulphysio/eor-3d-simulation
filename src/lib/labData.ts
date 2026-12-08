@@ -115,7 +115,7 @@ export const STEAM_PROPS = {
 export const TEAM = {
   author: 'Paul Obinna Madu',
   group: ['Chimezie Michael', 'Onodu Fidelia', 'Mmadu Daniel', 'Eyinnaya Pedro'],
-  supervisor: 'Engr. J. E. Odo',
+  supervisor: 'Dr. J. E. Odo',
   institution: 'Department of Petroleum Engineering, Federal University of Technology, Owerri',
   labVenue: 'Core-flood experiments conducted at UNIPORT',
   year: 2024,
